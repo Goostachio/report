@@ -14,28 +14,28 @@ Use the priority and answer conventions in [README.md](README.md). Task-specific
 
 **Gap:** The declaration says the report concerns work done within the internship, 2 April–28 August 2026. Tasks 1/2/4 §1.2 and Task 6 §§1.4, 14.1 distinguish later maintenance. Tasks 3/5/7 §§1.3, 10.2 explicitly say the printed end date is not a cutoff.
 
-- Should the main report cover only the evaluated period, with September–November work in a separately dated continuation section, or is a broader reporting period formally intended?
-- Which behaviors now described in the present tense existed by 28 August, and which first appeared later?
-- How should November reference-preparation checks be labeled so they are not reported as internship testing?
-- What declaration wording accurately matches the agreed boundary?
+- Should the main report cover only the evaluated period, with September–November work in a separately dated continuation section, or is a broader reporting period formally intended? the date presented in the commit dates are not accurate to when it was made, there are changes made in my intership but hadn't been commited until later on, so there is no need for an accurate timeline of when certain tasks happened. the idea for writing this internship report doesn't go into too much detail on the timeline, it is techinical and skill focus and certain tasks are related to eachother and will be grouped together into a bigger concept that had related tasks and what was learned from the explored concept -> this is the main focus of the report 
+- Which behaviors now described in the present tense existed by 28 August, and which first appeared later? no need to care about the timeline, as it is not reliable, treat all of what i want to include as the ones being done in the intenship period.
+- How should November reference-preparation checks be labeled so they are not reported as internship testing? like i said, timeline being seen is not reliable so just treat everything i told you to include as within the intership boundary. 
+- What declaration wording accurately matches the agreed boundary? all that is currently implemented, no need for wording matching.
 
 ### R-02 [P0] Which complete system configurations represent the actual development and demonstration milestones?
 
 **Gap:** The references combine several repositories, branches, protocols, boards and dates. They do not establish a single version containing every described feature.
 
-- Can the references include one milestone table with date, board/image, application branch/revision, dashboard, CAN path, K-Line host/firmware, radar mode and demonstrated functions?
-- Which configurations were physically operated together, and which are conceptual relationships or separate experiments?
-- What was the final configuration handed over within the evaluated period?
-- Which combinations were impossible or never attempted, particularly the CPD branch, STM32 K-Line branch, and later CAN-stack branch?
+- Can the references include one milestone table with date, board/image, application branch/revision, dashboard, CAN path, K-Line host/firmware, radar mode and demonstrated functions? do so, but only include the branch feature/adapt_emc_version for maintainance tasks (3,5) and with_SecOC_turned_on for task 7
+- Which configurations were physically operated together, and which are conceptual relationships or separate experiments? check the context beign document as the old configuration, the newer configuration/ variation is s32g3 acting as both the orin and the raspberry pi but is headless (without UI support/ need a different decive to connect and display the UI like a headunit with the UI app or the orin itself). as for the CPD the algorithm is adapted but has not been calibrated so the result are definitely not reliable, but all states of detectionc could be artificially achieved through experiement. STM32 k-line is tested on real car, the signal delay is neglegiable if the goal is demonstration/ proof of concept (less than 200ms delay)
+- What was the final configuration handed over within the evaluated period? it is the s32g3 configuratio
+- Which combinations were impossible or never attempted, particularly the CPD branch, STM32 K-Line branch, and later CAN-stack branch? as mentioned above. the can-stack is tested with the virtual can, not real can network yet.
 
 ### R-03 [P0] What attribution rule applies to work outside the already confirmed Tasks 8/9 scope?
 
 **Gap:** Tasks 3/5/7 §1.3 consolidates identities from 5 May onward, while routing antecedents have April author dates. Tasks 1/2/4 and Task 6 include reused helpers, generated sources and inherited infrastructure.
 
-- For Tasks 1–7, which components were personally designed, written, adapted, configured, tested or documented, and which were supplied or jointly developed?
-- Were the April routing changes the author's work, inherited work, or a contribution later integrated by the author? How does that fit the 5 May attribution rule?
-- Which reused cryptographic, signal-processing, UI, BSP and generated-code components need explicit credit?
-- Does any task require distinguishing personal implementation from someone else's hardware setup or test execution?
+- For Tasks 1–7, which components were personally designed, written, adapted, configured, tested or documented, and which were supplied or jointly developed? this you can check documentation and which is being commited by me.
+- Were the April routing changes the author's work, inherited work, or a contribution later integrated by the author? How does that fit the 5 May attribution rule? it is a contribution layer, it is to provide a quick bridge from the old hardware harness setup and the newer setup, this route is not used anymore, it is only an emergency task to provide a bridge fro when the customer sudden request. this task is to show case the unexpectation in a constantly changing enviroment working with the stakeholders/ customers in a corporate environment.
+- Which reused cryptographic, signal-processing, UI, BSP and generated-code components need explicit credit? 
+- Does any task require distinguishing personal implementation from someone else's hardware setup or test execution? make a distinction by the git history of change, where my name appears.
 
 ### R-04 [P0] What were the assigned requirements and completion criteria for each task?
 
