@@ -1,16 +1,22 @@
-# Internship technical reference: SDV maintenance, Android dashboard, and child-presence detection
+# Internship technical reference: Task 3 SDV maintenance and Task 7 child-presence integration
 
 **Author of the work:** Đào Hồng Minh
 
-**Evaluation tasks covered:** 3, 5, and 7
+**Current technical coverage:** Tasks 3 and 7. The earlier Task 5 chapter is retained as prior material outside this device review.
 
 **Project:** KeyKeeper Software Defined Vehicle (SDV) proof of concept
 
 **Reference prepared:** 15 November 2026
 
+**Technical and evidence review:** 2 December 2026. The maintained system, radar integration, worked transactions and retained results are described in this file. Code and chat identifiers are collected as optional provenance in §11.
+
 **Purpose:** A detailed source of facts, technical explanations, decisions, and report-writing material. The explanations below are intended to stand on their own; the file and commit references provide traceability rather than requiring another code review.
 
-**Standalone use:** This document is the technical reference for writing the task 3, 5, and 7 chapters after leaving the workspace. Architecture, behavior, contracts, important implementation values, change rationale, examples, and validation limits are recorded in the document itself. Source filenames and commit hashes are optional provenance, not instructions to reopen the repository. Where an exact value or result cannot be established from the available evidence, that gap is stated explicitly rather than deferred to an unspecified code lookup. This is a report-writing reference, not a replacement source distribution or a claim that an unavailable hardware/algorithm specification has been reconstructed.
+**Current device-review scope:** Tasks **3 and 7 only**. The author confirms that Task 5 was not performed on this device. Earlier Task 5 material is retained for continuity, but no Task 5 conclusions should be drawn from this device review.
+
+**Drafting guide:** Use §1.5 for the assignment/handover context, §§3.13–3.14 for the complete maintained-system command and deployment paths, §5.24 for acquisition-to-result processing, §§6.5–6.6 for actual observed results, and §10.5 for the report case-study structure. Detailed protocols, coefficients, state handling and limits are also explained in the preceding task sections. All of this is contained in this file; repository and chat identifiers are optional provenance.
+
+**Standalone use:** This document is the self-contained technical reference for writing Task 3 and Task 7 after leaving the workspace. The pre-existing Task 5 chapter is retained as out-of-scope prior material. Architecture, behavior, contracts, important implementation values, change rationale, examples, and validation limits are recorded in the document itself. Source filenames and commit hashes are optional provenance, not instructions to reopen the repository. Where an exact value or result cannot be established from the available evidence, that gap is stated explicitly rather than deferred to an unspecified code lookup. This is a report-writing reference, not a replacement source distribution or a claim that an unavailable hardware/algorithm specification has been reconstructed.
 
 ## Contents
 
@@ -24,6 +30,12 @@
 8. [Material mapped to the internship report sections](#8-material-mapped-to-the-internship-report-sections)
 9. [Technical reference tables and terminology](#9-technical-reference-tables-and-terminology)
 10. [Source map and boundaries for the final report](#10-source-map-and-boundaries-for-the-final-report)
+11. [Optional provenance register](#11-optional-provenance-register)
+
+Recorded chat evidence and configuration outcomes are reproduced in §§6.5–6.6. A [separate question-answer index](Answers_Tasks_3_7_and_Report_Wide.md) is optional.
+
+Additional implementation details: [branch architecture](#26-system-configurations-and-responsibilities), [gateway transaction](#311-complete-vehicle-action-transaction-and-remaining-implementation-limits), [pipeline/policy limits](#523-precise-pipeline-continuity-and-application-lifecycle-limits), [current checks](#64-checks-performed-during-the-2-december-source-completion-review), and [drafting map](#105-writing-the-task-3-and-task-7-report-from-this-file).
+
 
 ## 1. Scope, evidence, and interpretation
 
@@ -41,18 +53,13 @@ Task 6 overlaps with task 3 in the S32G3 deployment path. This reference include
 
 ### 1.2 Evidence used
 
-The review used both Word documents in the repository root, the project's documentation, the source code at the checked-out revision, relevant local branches and remote-tracking references already available locally, and commit differences. No remote fetch, deployment, target-board modification, or source-code change was needed to prepare this reference.
+The descriptions combine inspected implementation, existing technical documentation, retained local development conversations/command output, and author-confirmed context. The report writer does not need those original sources: their relevant behavior, observed results and limitations are stated here.
 
-The starting checkout was `with_SecOC_turned_on`, at `932caeaa` (13 August 2026). That checkout contains the most developed CPD implementation inspected here. It is not a complete superset of the other branches:
+The **maintenance implementation** contains the temporary legacy-dashboard router, broker-based CAN services, localization/action maintenance, STM32 K-Line host adaptation and Orin/S32G3 build/operation paths. The **radar integration implementation** contains direct CAN/ISO-TP acquisition from Anchor 1, a shared backbone owner, bounded processing, the 64-tap C++ detector and its service policy. Section 2.6 spells out the differences; §§3.13–3.14 and 5.24 explain the complete execution paths.
 
-| Evidence snapshot | Why it matters |
-|---|---|
-| `932caeaa`, checked-out CPD/SecOC branch | Current 64-tap C++ detector, direct CAN CPD source, pipeline, watchdog, shared backbone, and the final ranging changes on this branch. |
-| `feature/adapt_emc_version`, especially `4e5eba5a` / equivalent `d12b7775` | STM32 K-Line host client and associated service changes that are absent from the checked-out CPD branch. |
-| `chore` / `develop`, especially `3e5b4f36` | September build-orchestration consolidation, standalone manual, and build-mode regression tests. |
-| `153-featurefix-baseline-for-cantp-library`, at `dae9b650` | September adaptation of key-exchange waiting and retries to the newer CAN-stack receive interface. |
+Some earlier code used different detection labels, ranging profiles or transport helpers. Whenever that affects a report claim, the old and retained behavior are both explained in the relevant subsection. In particular, the selected detector leaves moderate/inconclusive evidence as NA and requires positive breathing for Child; an earlier successful live run used a different detector. Their results are not silently combined.
 
-Where these lines differ, this reference identifies the implementation and its status. It does not combine mutually exclusive branch behaviors into an imaginary single deployed version.
+The exact source-version register is retained in §11 for optional traceability. A version identifier establishes what was inspected, not a requirement to revisit the repository or proof of a physical outcome.
 
 ### 1.3 Attribution and dates
 
@@ -61,6 +68,8 @@ For the work from **5 May 2026 onward**, all commit identities are treated as th
 The routing foundation has author dates in April and early May, but was committed into the inspected line on 22 May. For example, the router introduction is author-dated 22 April (`a73d3ef9`), its route-table update 23 April (`b2fb6ee5`), localization routing adaptation 29 April (`4d9bbb33`), and key-exchange display gap filling 3 May (`b352614d`). These are included because they establish the maintenance sequence explicitly identified by the author. They should not be relabelled as first authored on 5 May. The clearly dated May sequence begins with `0f100237`, author-dated 5 May, and `ba5f47fe`, author-dated 6 May.
 
 The evaluation's printed end date is not used as a cutoff. Relevant maintenance through September is included. Locally visible November stash objects contain the two report documents; they do not establish an additional November implementation milestone for these tasks.
+
+The author's answers already written in `Report_Wide_Questions.md`, R-01–R-03, explicitly request a technical/skills account grouped by related concepts, inclusion of the selected implemented work, and no exclusion based on unreliable commit timing. This review follows that scope. A chat timestamp, a commit date, a board's journal clock, and the date this reference was checked remain different evidence fields. Neither a later commit nor a later verification is silently converted into a dated internship test.
 
 ### 1.4 How to read claims in this document
 
@@ -71,6 +80,23 @@ The following distinctions matter when converting this reference into the final 
 - **Engineering rationale:** an explanation supported by the code and the project context; where a contemporaneous decision record is unavailable, this is an interpretation of why the approach addresses the problem.
 - **Validation:** the particular behavior checked by a test, a historical record, or an available artifact. Passing a local protocol test does not establish target-board interoperability or occupant-detection accuracy.
 - **Author-supplied context:** the team's lack of control over the earlier Android build and the earlier CPD processing location. These are contextual facts supplied for this draft; source code alone cannot reconstruct the original hardware installation or organizational discussions.
+
+### 1.5 Author-confirmed context and what the report can conclude
+
+The following information was supplied by the author and is included here so that no other notes or question file are needed to interpret the technical account:
+
+- **Assignment context:** the old-dashboard router was an emergency compatibility contribution prompted by an unexpected customer request. It bridged the older hardware/harness arrangement to the newer setup and was subsequently retired from the normal operating path. The technical lesson is accommodating changed stakeholder requirements while preserving a usable demonstration.
+- **Handover arrangement:** S32G3 became the headless host for service and feeder responsibilities formerly split over Orin and Raspberry Pi. An Android head unit or Orin displays the dashboard. The handed-over configuration was the S32G3 arrangement, not a claim that every experimental implementation was accepted together.
+- **Vehicle testing:** the STM32 K-Line arrangement was tested on a real car. The author described the observed demonstration delay as less than 200 ms. No retained measurement method defines its endpoints or distribution; the SDK's timer, physical actuation and completed broker/light-feedback cycle remain different intervals.
+- **CPD result quality:** the radar processing was adapted but not calibrated. Detection states could be achieved artificially during experiments. Those observations support integration/state exercise, not reliable age classification, seat localization or measured cabin sensitivity/false-alarm performance.
+- **Reporting scope and timing:** the report should group related work by technical concept and skills. Commit dates are not reliable first-implementation dates and do not define an exclusion cutoff. Evidence dates below identify records; they are not a timesheet.
+- **Other CAN-stack work:** the newer alternative CAN-stack line has virtual-CAN testing, not demonstrated physical-CAN acceptance. It is historical context rather than the transport implementation claimed for the maintained system.
+- **Task 5:** that task was not performed on this device and is outside this review. Its previously written chapter is retained without new local validation or APK conclusions.
+
+For attribution, the dashboard/service platform, vendor acquisition code, supplied signal-processing core and older generated model were inherited. The contribution described here is adaptation of interfaces, hardware control, transport, processing integration and operation/maintenance. Existing contributor-identity consolidation follows the author's clarification; a code author name is not independent proof of who installed hardware or witnessed a demonstration.
+
+The implementation explanations, actual retained results and remaining assumptions are all written in this document. Source names and identifiers in §11 are optional audit information. Missing exact firmware revisions, calibrated measurements, review sign-offs and personal/team records cannot be recovered merely by following a code link, so they remain explicit limits rather than assignments for the report writer to investigate elsewhere.
+
 
 ## 2. Project context and the inherited system
 
@@ -149,11 +175,50 @@ For example, a dashboard START command writes the **current value** of the publi
 
 Each ordinary request helper creates a gRPC channel/stub for the configured `host:port`; the inspected channel uses `InsecureChannelCredentials`. Typed map entries are converted into protobuf datapoints and placed into a multi-entry request. A successful RPC and a zero broker error code return `EXIT_SUCCESS` (zero), which the `msg` layer maps to `MSG_SUCCESS`. Some inherited API comments say “1 on success”; the implementation and call-site checks use zero.
 
+A multi-path Get also does not prove that every requested path was refreshed. The helper updates only returned entries in the caller's map and does not separately require an entry for every requested key. A missing entry can therefore leave the caller's prefilled default unchanged. This matters when a service preloads zero, because transport-level `MSG_SUCCESS` alone does not turn that fallback into a measured zero distance. Per-entry completeness and the caller's default policy belong to the application contract.
+
 The subscription uses a completion queue and 50 ms polling of that queue so it can observe a stop flag and cancel the RPC. That 50 ms is a local wait/check interval, not a maximum network delivery delay. The synchronous Get/Set helpers do not set a per-call deadline in the inspected code. Consequently, an outer service's nominal poll period or protocol deadline must not be described as a guaranteed wall-clock bound on every possible gRPC stall.
 
 The value-extraction helper explicitly handles unsigned 64-bit, unsigned 32-bit, and signed 32-bit datapoints; unhandled protobuf value cases fall back to unsigned zero. The outgoing converter accepts more C++ alternatives. This asymmetry is an inherited limitation of the selected API implementation, relevant when extending the signal schema; it is not a general property of KUKSA or Protocol Buffers.
 
 The inherited `Service::Run` checks public-broker connectivity before initialization. After a failed connection check it waits 50 seconds before retrying. Some services execute their long-running work inside `Init`, while the shared backbone uses its own worker lifecycle. The systemd pre-start checks described later independently wait for **both** broker TCP endpoints. These layers help startup ordering, but neither a successful TCP connect nor public-broker connectivity proves that an anchor is ready for a particular application request.
+
+### 2.6 System configurations and responsibilities
+
+The **maintenance implementation** is the Task 3 system with legacy-dashboard compatibility, broker-based CAN services and the STM32 K-Line host client. The **radar integration implementation** is the Task 7 system that adds direct CAN CIR reception, a shared backbone owner and local C++ sensing. Their behavior is specified below; they are separate implemented configurations rather than one accepted combined release. The source identifiers in §1.2 are optional provenance.
+
+| Responsibility | maintenance implementation: Task 3 maintenance | radar integration implementation: new-anchor CPD |
+|---|---|---|
+| Main backend host | Orin or headless S32G3, with public/private broker addresses chosen for that arrangement. | Same deployment concept; CPD and shared anchor control are added to the target runtime. |
+| Dashboard contract | Controlled Qt dashboard uses public VAL v1 gRPC; optional old socket dashboard uses the COM bridge. | Public dashboard contract retained; new CPD producer does not require WebSocket. |
+| K-Line host | `Stm32KlineClient` through USB CDC or another selected serial endpoint; firmware owns vehicle timing. | Retains the older host-timed UART/K-Line implementation. Do not import maintenance implementation's STM32 host code into the radar integration implementation description. |
+| CPD acquisition/processing | Older NXP/FT4222 Python workflow supplies a result to the C++ policy application. The generated C++ model is inherited. | Anchor 1 supplies raw CIR; direct SocketCAN/application ISO-TP feeds the C++ detector and local policy application. |
+| Global NM/SysCtrl/TimeSync | Ranging retains its older cyclic responsibilities; no `master_backbone` target/runtime dependency. | `master_backbone` owns the coordinated CPD/ranging profiles. |
+| Feeder receive unit | One `VSSObservation` per decoded signal; receiver batches up to 200 queued observations. Batch boundaries do not guarantee physical-frame boundaries. | `VSSFrameObservation` preserves one physical CAN frame; one grouped publication per frame. Direct diagnostic CPD still bypasses this measurement route. |
+| Missing distances | Zero-prefilled values and the out-of-bounds assignment described in §3.4 remain in this snapshot. | Explicit invalid sentinels and corrected initialization/closest-anchor handling. |
+| Systemd base target | Requires public broker and feeder; wants CAN/key exchange/ranging/localization. Optional CPD unit depends on broker/feeder. | Adds MasterBackbone to runtime dependencies; CPD/ranging units depend on it. |
+
+The deployment meaning of `--with-cpd` is therefore version-specific. In maintenance implementation it deploys the older `CPD_app` and copies `CPD_python` runtime files; that is not evidence of the direct-CAN detector. In radar integration implementation it includes the integrated source/pipeline and shared-backbone arrangement. The common executable name `CPD_app` does not establish identical internals.
+
+The following diagram shows the **shared architecture pattern**, with the branch-dependent sensing path called out explicitly. It is explanatory, not a claim that all optional paths were accepted simultaneously.
+
+```mermaid
+flowchart LR
+    UI["External Qt dashboard\nAndroid head unit or Orin"] -->|"public values: commands"| PUB["Public KUKSA broker"]
+    PUB -->|"published status/results"| UI
+    PUB <--> SVC["Feature services\nkey exchange, ranging, localization, K-Line, CPD policy"]
+    SVC <--> PRIV["Private KUKSA broker"]
+    PRIV <--> FEED["DBC/VSS feeder"]
+    FEED <--> CAN["CAN-FD / anchors"]
+    SVC --> KL["Selected K-Line host\nB3 STM32 gateway; radar integration implementation older UART path"]
+    radar integration implementation["radar integration implementation CPD direct raw CAN\nUDS + ISO-TP + C++ detector"] <--> CAN
+    radar integration implementation -->|"Subject/result"| PUB
+```
+
+Public and private brokers separate application intent from CAN-facing representation. They are separate endpoints/schema roles, not a claim of authentication or isolation. In the final headless arrangement S32G3 hosts service/feeder roles formerly spread over Orin/Raspberry Pi; an external device still renders the UI. U01 confirms that handover configuration. Source alone does not identify its exact flashed image.
+
+**Implementation provenance:** maintenance and radar integration implementations `CDS/SDK/Kline`, `CDS/Services/CPD_app`, `CDS/Services/Ranging`, `Feeder/dbcfeederlib/canreader.py`, `Feeder/dbcfeeder.py`, and `CrossCompile/keykeeper_s32g_exec/systemd`. Section 6 and §§6.5–6.6 distinguish this implemented structure from observed combinations.
+
 
 ## 3. Task 3 — Maintaining compatibility as the system changed
 
@@ -204,7 +269,7 @@ A representative inbound message is:
 
 The router validates that `receiver` and `message` exist and are strings. It ignores the protocol's `Done` message and logs commands with no route. For recognized commands, the `msg` SDK functions perform the typed KUKSA operations. For example, ranging status is represented at `Vehicle.Body.PK.RangingServiceStatus`; key exchange uses `Vehicle.Body.PK.KeyExchangeStatusAnchor` and `Vehicle.Body.PK.KeyExchangeAnchorIdx`.
 
-The checked-out older state model starts routed key exchange with `Anchor1`. The later CAN-stack line initializes the ranging-anchor exchange sequence at Anchor 2 and uses renamed state constants. These are version-specific contracts. The report should describe the translation responsibility without implying that every branch uses identical anchor numbering or enumeration values.
+The maintained router sets anchor index **2** for key-exchange START, RESET and STOP. The maintained service initializes at Anchor 2 and advances through Anchor 5 after successful exchanges. CPD uses Anchor 1 separately. The exact public command values and complete maintained diagnostic sequence are stated in §3.13; an older snapshot that selected Anchor 1 is not the contract described for this maintenance implementation.
 
 #### State conversion and suppression of duplicate updates
 
@@ -352,6 +417,8 @@ The far-zone lock policy keeps its retry state inside Localization: at most **fo
 The code maintains a short historical proximity buffer and averages available history in one processing path. Variables use names such as `medianHistoricalProximity`, but the active arithmetic computes a mean. The report should avoid calling that implementation a median or Hampel filter.
 
 #### Missing data is not a zero-centimetre observation
+
+**Branch boundary:** The sentinel corrections in this subsection are present on the CPD line, including Task 7 revision `548e6293`. They are **not** present in Task 3's selected `834b7fd9`: its `ReadDistance` still preloads missing values with zero and contains `distances_A2M[mANCHOR_COUNT] = {0}`, an out-of-bounds write for the four-element caller array. The historical maintenance discussion therefore cannot be used to claim that the selected Task 3 snapshot incorporates every later localization correction. The practical control/display consequences are stated directly in §§3.4 and 3.13.
 
 The later August changes introduce an explicit invalid-distance value `0xFFFF` and also recognize the configured error value `0xFFF1`. Distance arrays are initialized with the invalid sentinel. Closest-anchor selection ignores invalid entries; when every entry is invalid, the result is a dead zone/unavailable proximity and vehicle actions are skipped.
 
@@ -537,9 +604,9 @@ The public and private brokers can both use port 55555 on the **same board** whe
 
 The feeder deployment script builds the image, saves/compresses it, transfers the archive to the target, loads it into the target Docker daemon, and starts the private broker/feeder. Native service deployment is a separate operation. Merely copying service executables does not install the container image or the target's prerequisites.
 
-At the final CPD checkout, the runtime target requires the two broker/feeder roles and master backbone, and wants CAN, key exchange, ranging, and localization. K-Line and CPD are enabled according to installer choices. The CPD unit also has a condition requiring its executable to exist. Its command passes public/private addresses but does **not** pass `--can_interface`, so it uses the executable's `can0` default unless the unit/command is changed. Setting a generic `CAN_PORT` elsewhere is not automatically a CPD executable override.
+In the radar integration implementation, the runtime target requires the two broker/feeder roles and master backbone, and wants CAN, key exchange, ranging, and localization. K-Line and CPD are enabled according to installer choices. The CPD unit also has a condition requiring its executable to exist. Its command passes public/private addresses but does **not** pass `--can_interface`, so it uses the executable's `can0` default unless the unit/command is changed. Setting a generic `CAN_PORT` elsewhere is not automatically a CPD executable override.
 
-Older documentation describes an opt-in marker that disables key exchange after deployment. The current unit in this checkout has no such `ConditionPathExists` marker, and the runtime target still wants key exchange. The report should identify the marker as an earlier branch policy rather than promise that it is enforced by the final checked-out unit. As with the restored ranging path, the relevant final behavior is determined by the recorded unit content.
+Older documentation describes an opt-in marker that disables key exchange after deployment. The inspected radar integration implementation key-exchange unit has no such `ConditionPathExists` marker, and the runtime target still wants key exchange. The report should identify the marker as an earlier branch policy rather than promise that it is enforced by the final checked-out unit. As with the restored ranging path, the relevant final behavior is determined by the recorded unit content.
 
 ### 3.7 Key-exchange timeout and retry corrections
 
@@ -597,7 +664,7 @@ The CPD integration exposed common prerequisites needed by multiple anchor-facin
 
 `master_backbone` becomes the common owner. Services request a phase through private VSS coordination signals: `0=inactive`, `1=NM wake`, `2=cyclic running`, and wait for acknowledgements when needed. Domain services still own their commands and the decision that an anchor accepted a request.
 
-The current branch deliberately retains different compatible profiles:
+The radar integration implementation retains the following distinct profiles:
 
 | Item | CPD / Anchor 1 bench profile | Ranging / Anchors 2–5 profile |
 |---|---|---|
@@ -638,6 +705,8 @@ Freshness requests use monotonically advancing nonzero request IDs so an old gra
 
 ### 3.9 September consolidation and documentation
 
+**Scope note:** This subsection records the development-line snapshot `3e5b4f36`. It is historical context from the original reference, outside the maintained system described for Task 3; its tests and features must not be attributed to maintenance implementation without separate evidence.
+
 The later cleanup moves repeated configure/build/install logic into `build_environment/scripts/build_scripts/build_project.sh`. A shared function selects default UI, socket UI, headless, Raspberry Pi, or S32G settings. `--head-unit-lan` remains an alias for the headless arrangement, preserving existing runtime paths. The S32G deploy script delegates to the shared build logic instead of maintaining another independent copy.
 
 The change also introduces a standalone Sphinx manual configuration, HTML/preview/PDF commands, and a CI workflow that runs build-mode tests and uploads an HTML manual artifact. The standalone manual avoids requiring the full Doxygen/Java/API-documentation dependency chain for ordinary operator instructions. The CI workflow uploads a review artifact; it is not evidence of publishing a website.
@@ -652,7 +721,141 @@ The nine build-mode tests exercise orchestration in a disposable snapshot with r
 
 The strongest examples to expand in the full report are the latest-value-versus-event mismatch in key-exchange progress, the difference between an unavailable distance and a real zero distance, the transfer of timing ownership to the STM32 gateway, and bounded diagnostic recovery. They explain engineering reasoning more clearly than a list of modified files.
 
+### 3.11 Complete vehicle-action transaction and remaining implementation limits
+
+The host adaptation has three layers. Localization or a UI writes a **request** into the public broker. `KlineService` reads that request and its own software-maintained door state. The `kline::Kline` SDK serializes operations and uses `Stm32KlineClient` to ask firmware to execute KWP. These layers have different completion conditions:
+
+```mermaid
+sequenceDiagram
+    participant P as Localization / UI
+    participant V as Public broker
+    participant S as KlineService
+    participant H as Kline SDK / STM32 client
+    participant M as STM32 gateway
+    participant E as Vehicle ECU
+    P->>V: DoorsControlRequest = LOCK or UNLOCK
+    S->>V: Read request and DoorsStatus
+    S->>H: SendMsgLock / SendMsgUnlock
+    H->>M: HELLO + CLAIM on first connection
+    H->>M: OPEN_SESSION (sequence n)
+    M-->>H: OK, or ACCEPTED then matching completion
+    H->>M: KWP COMMUNICATE, then action request
+    M->>E: Vehicle-side framing, timing, checksum/echo
+    E-->>M: Vehicle response, if successful
+    M-->>H: Matching completion status
+    H-->>S: true or false
+    S->>H: Success-only feedback flashes
+    S->>V: Desired DoorsStatus after action success
+    S->>V: Clear request after status publication succeeds
+```
+
+This is the intended successful path reconstructed from maintenance implementation. It is not a retained successful car trace. U01 separately confirms real-car testing; the failed initialization/echo traces in the answers file remain failed trials.
+
+| Detail | Exact implemented behavior and implication |
+|---|---|
+| Session reuse | `OpenKwpSession` returns immediately when the local open flag is true. Lock/unlock still send `COMMUNICATE` before the action. This is not a new fast-init for every already-open operation. |
+| Serialization | An outer SDK mutex covers a whole lock/unlock/light call; a client I/O mutex covers a response/completion exchange. An in-flight command cannot have its serial event consumed by keepalive. |
+| Keepalive | Nominal two-second worker interval. Because the same I/O mutex is held during a long operation, the keepalive can be delayed; the interval is not a hard transmission deadline or proof of the firmware lease duration. |
+| Completion | Normal response wait is 1500 ms; an ACCEPTED long operation then allows a separate 5000 ms completion wait. Immediate OK also completes the operation. These are stage waits, not a 200 ms end-to-end guarantee. |
+| Local correlation | Responses/events are matched using packet type and 16-bit sequence. Other packets enter a backlog. Do not claim that this is an independent physical door-state measurement. |
+| Low-level I/O | Packet receive waits have deadlines. `write`/`tcdrain`, mutex acquisition, and surrounding synchronous broker calls are outside those receive deadlines. Thus the entire action does not have a proven fixed wall-clock bound. |
+| Reconnect path | SDK catches a standard exception, destroys its client and returns false. A later action can construct a new client, reopen the device, HELLO and CLAIM again. This is demand-driven reconstruction, not an automatically demonstrated background reconnect service. |
+| Feedback lights | Unlock requests one flash; lock requests two. The fixed-flash path sleeps 300 ms after each ON before OFF. Its return value is not used to decide the door-state publication. Door command success therefore does not establish successful feedback lights. |
+
+**The service's nominal two-attempt loop has a narrower effect than its name suggests.** For an opposite-state request, `HandleRequest` declares `maxRetries=2` and retries when an exception reaches that layer. But the selected SDK normally catches its own standard exceptions and returns `false`. The service executes an unconditional `break` after that call, even when the returned value is false. Consequently a normal SDK-reported failure performs one attempt in that invocation; two successful retries cannot be claimed from the constant alone. The INIT-state branch also makes one action attempt.
+
+On `KLINE_ERROR`, the main loop resets the service to START, sets `DoorsStatus` back to INIT, clears the pending request, and waits 500 ms. The implementation therefore does not preserve every failed user request until eventual vehicle success. A status-read failure can lead to that same clear-on-recovery behavior. The July chat discussed preserving requests, but that discussion is not the final maintenance implementation code. Localization's four-publication/800 ms policy is a different retry layer and also does not prove that four physical ECU actions occurred.
+
+The K-Line job has an initial 100 ms scheduling delay. Its ordinary polling loop has no fixed sleep on each iteration; synchronous broker operations and action execution govern its actual rate. Do not describe the initial delay as a permanent 10 Hz polling frequency.
+
+**Timing interpretation:** `SendMsgLock/Unlock` logs its own elapsed duration before service-triggered feedback flashes and the final broker status write. A physical-actuation observation, that SDK timer, full request-to-status delay, and visible dashboard feedback measure different intervals. U01's “less than 200 ms” is an author observation without a recorded timing boundary. The implemented feedback sleeps mean it must not be generalized to every complete request/status/light cycle.
+
+**Implementation provenance:** maintenance implementation `Stm32KlineClient.cpp` (`Request`, `LongOperation`, `KeepaliveLoop`, `WriteAll`), `Kline.cpp` (`FlowBeforeRequest`, action methods), and `KlineService.cpp` (`Init`, `KlineMainLoop`, `HandleRequest`). These findings describe source behavior and limitations, not newly executed car tests.
+
+
+### 3.12 Head-unit integration: interpreting key-exchange state 7
+
+This finding concerns Task 3's public status contract between the head unit and SDV backend. It is not evidence that Task 5's Android application was built on this device.
+
+The retained head-unit log `headunitlog_09-07-2026_21-38-28.txt` contains 5,608 lines, including 5,582 occurrences of `Unknown messageCode: 7`. In maintenance implementation, **7 is `KeyExchangeStart`**. The dashboard writes that command into the public state path and polls the same path, but the rendering switch has no START case. Reading its own command before the backend advances can therefore produce the repeated message.
+
+C005 line 640 describes the public command reaching S32G key exchange and a separate wait for the Anchor 2 diagnostic response. Its later explanation distinguishes the unhandled UI state from the backend transport wait. A scheduling/network delay exposing the state for longer is an interpretation, not a measured latency result. The message alone is not proof of corrupted CAN data. The selected dashboard also renders key-exchange STOP as completion/green, so display state is not an independent diagnostic acceptance record.
+
+This is a maintenance example of tracing one numeric value through an enum, publisher, broker field and consumer. It establishes a concrete interface limitation and a debugging method; it does not identify the APK build machine, prove APK quality, or reassess Task 5. Provenance: maintenance implementation `msg_handler_typedef.hpp`, `mainwindow.cpp`, C005 and maintenance log M01 in the optional provenance register (§11).
+
+### 3.13 Maintenance implementation from a command to its outcome
+
+This section connects the maintained application's interfaces into one execution account. The public broker holds application commands/status. The private broker holds CAN-facing signals. A dashboard, service, feeder and anchor therefore do not share one universal “success” event.
+
+#### Public commands and state values
+
+For the legacy client, the router recognizes exactly these receiver/command pairs. The normal controlled dashboard invokes the same public helpers directly through gRPC, bypassing COM.
+
+| Legacy receiver and command | Public operation in the maintenance implementation |
+|---|---|
+| `KeyExchangeService / start_keyexchange` | `KeyExchangeStatusAnchor=7`, `KeyExchangeAnchorIdx=2` |
+| `KeyExchangeService / reset_keyexchange` | Status 9 and anchor 2 |
+| `KeyExchangeService / stop_keyexchange` | Status 8 and anchor 2 |
+| `RangingService / start_ranging` | `RangingServiceStatus=1` |
+| `RangingService / stop_ranging` | `RangingServiceStatus=2` |
+| `LocalizeService / start_localize` | `LocalizationServiceStatus=1`; enable routed localization display publication |
+| `LocalizeService / stop_localize` | `LocalizationServiceStatus=2`; disable that routed display publication |
+
+All paths in that table start with `Vehicle.Body.PK.`. The router rejects absent/non-string `receiver` or `message` fields, ignores `Done`, logs unknown pairs, and polls/publishes at nominal 10 ms intervals. Its three endpoint threads maintain COM registration, while the router loop drains queued messages. Neither its poll interval nor a successful public broker write proves CAN/ECU completion.
+
+The maintenance key-exchange enum is **0 default session, 1 extended session, 2 security seed, 3 unlock, 4 shared-key creation, 5 encrypted-key transmission, 6 complete, 7 START, 8 STOP, 9 RESET, 10 INIT, 253 FAIL**. The service initializes at INIT/Anchor 2. START enters the diagnostic sequence; successful completion advances through Anchors 2, 3, 4 and 5, then stops. RESET selects Anchor 2 again. The older field names containing “InCar1” are security-level names and do not change the selected physical anchor to 1.
+
+#### Diagnostic exchange and why receive completeness matters
+
+| Phase | Request / expected response family | Data and implemented responsibility |
+|---|---|---|
+| Default session | `10 01 / 50 01` | Enter the anchor's default diagnostic context. |
+| Extended session | `10 03 / 50 03` | Obtain the diagnostic context used for the subsequent routines. |
+| Seed and security unlock | `27 65 / 67 65`, then `27 66 / 67 66` | Use the configured security-access implementation before key exchange. No literal credential material is needed in the report. |
+| ECDH public-key exchange | `31 01 FB 40` plus 64 public-coordinate bytes | Generate a temporary P-256 keypair. Keep the 32-byte private scalar locally; send public X/Y coordinates. The received routine data needs at least four prefix bytes plus 64 public-key bytes before extraction. |
+| Application-key installation | `31 01 FB 41` plus 96 encrypted bytes | Derive the shared secret and use AES-128-CBC for the supplied 96-byte application-key bundle. The positive service family is `71`. |
+| Final application state | COMPLETE/6, then next anchor or STOP/8 | Publish software progress. A UI green/STOP mapping does not independently verify every preceding exchange. |
+
+This describes the implemented exchange sequence, not comprehensive validation of every response field. For example, the shared-key stage checks positive SID and minimum response size before extracting coordinates; the report should not upgrade this to a complete authenticated transcript of the routine. The inherited key-exchange protocol is also different from CPD's `27 61/62` Bosch bench access. Completing one does not automatically authenticate the other measurement stream.
+
+The receive-side maintenance change bounds previously unbounded waits for missing consecutive frames and corrects the ISO-TP First Frame length calculation so payloads above 255 bytes are reconstructed correctly. In shared-key creation, an empty or invalid reply clears the exchange flag and permits a fresh temporary ECDH pair on retry. Three failed attempts produce FAIL/253. That implementation prevents a particular waiting/state-loop failure from remaining silent; it does not guarantee recovery from every anchor/session rejection or bound a stalled synchronous gRPC call.
+
+One inherited detail limits a perfectly uniform public progress trace: the shared-key state's status update uses the private broker address, while other normal progression updates use the public broker. The router also synthesizes display steps 0–5 when it observes a later normal state. Consequently the legacy progress screen is an interpreted display, not a complete record of actual public updates or CAN responses.
+
+#### Ranging, localization and the vehicle action boundary
+
+In the maintained runtime, Ranging manages its cyclic anchor-control behavior and publishes/consumes CAN-facing values through the feeder. Localization consumes the private `Anchor2Uwb_Distance_A2M` through `Anchor5Uwb_Distance_A2M` values, applies its selected calculation path, publishes public proximity/zone and may request a door action. This task does not create an independent door sensor.
+
+A worked control example is **proximity 150** with software door state LOCKED: the `<=200` action branch requests UNLOCK/2 if its last-request guard allows a transition. At **225**, no active door-action branch issues a new request. At **275**, an unlocked software door state can cause a lock request in the welcome region. At **350**, the far-zone policy can publish at most four lock requests, spaced at least 800 ms after successful publication. These are code-derived examples in the application's assumed centimetre scale, not calibrated physical measurements.
+
+The direct control thresholds are separate from the old dashboard's display hysteresis: the router enters its far display ring only above 210 and returns to the near ring at or below 190. Its cached values may come from different acquisition times and have no per-anchor expiry. The maintained localization input also retains zero defaults and its out-of-bounds initialization defect. The radar integration later changes missing inputs to invalid sentinels and skips invalid closest-anchor actions; those corrections must not be claimed as already present in this maintained snapshot.
+
+After a door request, the STM32 host path executes the complete transaction in §3.11: acquire/reuse the gateway session, send COMMUNICATE and the action, wait for its correlated result, request feedback flashes and then update software status. Ordinary false returns do not reach the nominal second service attempt, and ERROR recovery clears the pending request. This is the exact implementation boundary behind the author's real-car test account and the retained failed diagnostic trials in §6.5.
+
+### 3.14 Headless S32G3 operation and deployment contents
+
+The maintenance deployment contains native `key_exchange`, `ranging`, `localization`, `KlineApp` and optional `CPD_app` executables, their shared libraries and configuration. Its public broker and private broker/feeder run as Docker infrastructure. The deployment root is `/home/pk_sdv/keykeeper_s32g_exec`, with `bin`, `lib`, `config`, `script` and `systemd` directories. Installing native executables and installing the feeder image are separate steps.
+
+| Runtime item | Maintained implementation |
+|---|---|
+| Base target | `keykeeper-runtime.target`; requires public broker and feeder; wants CAN, key exchange, ranging and localization. |
+| Native service startup | Load `/etc/keykeeper-s32g.env`, set library lookup to deployed `lib` then `/usr/local/lib`, check both broker TCP endpoints, launch the executable with explicit public/private addresses. |
+| Failure restart | systemd `Restart=on-failure`, `RestartSec=2`; an alive process stuck in an internal wait does not become a failed service merely because its feature is stalled. |
+| Localization arguments | JSON config plus explicit `--height`/`--width`. Installer/launcher defaults are height 195 and width 90; these override JSON dimensions 260/180 when passed. This is configuration precedence, not proof of physical calibration. |
+| Generated environment defaults | Detect the public IPv4 address, otherwise `0.0.0.0`; private address `127.0.0.1`; both ports 55555. Repository distributed defaults instead name Orin `.100` and the remote feeder `.101` on `192.168.56.0/24`. Address plus binding role must be recorded together. |
+| CAN interface | Repository orchestration defaults use `can0`; some standalone target installer/runner defaults are `can1`. A generic environment value is not proof that every executable received the same CLI override. |
+| Single K-Line owner | `--kline-host orin` stops/disables target K-Line before starting the local owner against the S32G public broker; `--kline-host s32g` selects the target owner. The wrapper refuses a second owner if the first cannot be stopped. |
+| Optional older CPD path | Maintenance `--with-cpd` copies the Python/NXP runtime as well as `CPD_app`. It is not the new direct-CAN C++ pipeline. |
+
+The maintained wrapper supports deploying, ensuring services are running, selecting K-Line ownership, configuring target CAN, starting the external head-unit app and opening separate logs. It does not need a local S32G graphical session. A working mixed arrangement can therefore keep the main services on S32G while Orin owns a hardware interface; the author confirms S32G as the handover configuration.
+
+The radar integration adds `master_backbone` as a required process and gives CPD/Ranging explicit dependencies on it. Its CPD unit starts with public/private addresses and no `--can_interface`, so the integrated executable uses `can0`. This is a real difference in startup contents, not a different name for the same deployment. The procedures in §9.6 are explanatory operating recipes; the actual successful and failed target observations are recorded directly in §6.5.
+
+
 ## 4. Task 5 — Making the Qt dashboard an independently buildable Android application
+
+**Outside this device review:** The author confirms that Task 5 was not performed on this device. The earlier Task 5 reference below is preserved as prior material; this review makes no new Task 5 implementation, APK, toolchain or validation findings. Task 5 needs evidence from the device on which that work was done.
+
 
 ### 4.1 Problem, goal, and ownership
 
@@ -1383,12 +1586,14 @@ The result values preserve the existing public contract:
 
 | Value | Result | Meaning in this implementation |
 |---:|---|---|
-| 0 | `NotAvailable` / `CPD_NA` | Insufficient/invalid observation or reset history. |
-| 1 | `NoPassenger` | Full observation available and no accepted motion/breathing detection. |
-| 2 | `Child` | Breathing detected in the configured band, or motion above the lower threshold but below the adult threshold. |
+| 0 | `NotAvailable` / `CPD_NA` | Insufficient/invalid observation, reset history, moderate motion, or no accepted breathing result. |
+| 1 | `NoPassenger` | Retained public enum; not emitted by this detector at `548e6293`. |
+| 2 | `Child` | Positive breathing estimate in the configured band after the full observation window. |
 | 3 | `Adult` | Reference motion score reaches the separate development threshold of 30. |
 
-Before 700 frames, the detector reports no available classification. After the motion window, it can report motion-derived Child/Adult without waiting for a full breathing window. It waits for the complete 1400-frame observation before concluding NoPassenger. With a full window, strong adult motion takes precedence over a breathing result; otherwise positive breathing or lower motion indicates Child. If a breathing evaluation cannot be formed because timestamps are invalid, absence of motion is not treated as proof of an empty cabin.
+At `548e6293`, before 700 frames the detector reports no available classification. After the motion window, strong motion can produce Adult. Moderate motion remains NA while the 1400-frame breathing window fills. With a full window, strong adult motion takes precedence; otherwise a valid breathing rate with positive margin produces Child. All other cases remain NA. This detector supplies no independently validated empty-cabin classifier.
+
+**Historical distinction:** The original `932caeaa` mapped moderate motion to Child and a completed negative observation to NoPassenger. The change is committed as `548e6293` on 28 September, but the same requested decision ordering and an implementation/build report already appear in the 13 August chat ([C006](#11-optional-provenance-register), lines 8362–8493). This is direct evidence that the commit date is not the first recorded implementation date. Neither record establishes a live cabin validation of the revised rule.
 
 The Adult output is a configurable stand-in for the older “large motion = adult” behavior. It **does not infer age**. A child can move strongly and an adult can breathe in the chosen band. The result names preserve demonstration semantics; they are not a validated biological classifier.
 
@@ -1411,17 +1616,15 @@ every 10 processed observations:
         calculate reference motion margin
         classify strong motion against the separate Adult threshold
         if fewer than 1400 observations:
-            publish motion-derived Child/Adult if detected; otherwise NA
+            publish Adult only for strong motion; otherwise NA
         else:
             refresh timestamp-aware breathing calculation if 50 new frames elapsed
             if strong Adult motion: Adult
             else if accepted breathing has positive margin: Child
-            else if lower-threshold motion: Child
-            else if a valid full-window breathing evaluation exists: NoPassenger
             else: NA
 ```
 
-This is explanatory pseudocode, not a second implementation. Before the full window, silence means insufficient evidence. With a full window, the absence of accepted energy is an actual negative algorithm outcome; failure to form a valid timestamp-based evaluation is a different condition. At a nominal 100 Hz, a 30 BPM periodic component is 0.5 Hz and lies exactly on the configured grid. Whether that component passes CFAR and the energy threshold still depends on the actual CIR/noise input; the frequency alone does not force Child.
+This is explanatory pseudocode, not a second implementation. A negative numerical detection and failure to form a valid timestamp-based evaluation remain different internal conditions, but both can produce NA in this revision. At a nominal 100 Hz, a 30 BPM periodic component is 0.5 Hz and lies exactly on the configured grid. Whether that component passes CFAR and the energy threshold still depends on the actual CIR/noise input; the frequency alone does not force Child.
 
 ### 5.18 Relationship to the supplied algorithm and reference recordings
 
@@ -1433,13 +1636,15 @@ The replay test defines five recorded-reference cases, each evaluated after 1400
 
 | Reference recording/scenario | Expected motion margin | Expected breathing margin / BPM | Expected SDV result |
 |---|---:|---|---|
-| Adult walking around an empty vehicle, 10 Feb 2026 | −35.1018 | No accepted breathing | NoPassenger |
-| Empty vehicle, 10 Feb 2026 | −44.1690 | No accepted breathing | NoPassenger |
-| Novelic 1-year-old simulator, first-left window, 22 BPM / 3 mm | −11.4506 | No accepted breathing | NoPassenger |
+| Adult walking around an empty vehicle, 10 Feb 2026 | −35.1018 | No accepted breathing | NA |
+| Empty vehicle, 10 Feb 2026 | −44.1690 | No accepted breathing | NA |
+| Novelic 1-year-old simulator, first-left window, 22 BPM / 3 mm | −11.4506 | No accepted breathing | NA |
 | `4aNB`, first-right child-restraint scenario, 30 BPM / 3 mm | 31.5908 | No accepted breathing | Adult, under the added strong-motion demonstration rule |
 | Novelic 1-year-old simulator, second-left restraint, head-only, 30 BPM / 3 mm | −17.6759 | 13.1844 / 30 BPM | Child |
 
 These expected results are useful precisely because they expose the difference between **matching a reference calculation** and **being correct against the scenario label**. The 22 BPM simulator case expects no detection in the reference; the strong-motion case receives the development Adult output. Neither should be rewritten as universal successful child detection.
+
+The result column follows the selected `548e6293` test oracle. At `932caeaa`, the first three rows instead expected NoPassenger; numerical margins are unchanged. These are inspected expectations, not newly replayed results.
 
 The recording files are expected under an external/local `local_truth/.../test_inputs` tree, which is absent from the inspected workspace. CMake registers the replay target only when the files exist. The expected-output table and historical handover are available, but the recorded-data replay was **not rerun** during preparation of this draft.
 
@@ -1469,10 +1674,10 @@ Relevant behavior and actual configured values are:
 | Total escalation duration | 30,000 ms. |
 | Intervention delay | 1000 ms. |
 | Intervention output | Door-unlock and light requests through public APIs. |
-| Adult/no-passenger monitoring stop | 60 seconds from the monitoring state's entry time. |
+| Monitoring stop without a Child result | At `548e6293`, the non-Child branch includes NA and stops after 60 seconds from monitoring-state entry, when that branch is checked. |
 | Driver-close helper | Below 200 cm for one return check; some reset logic uses the 250 cm activation threshold. |
 
-The 60-second timer is elapsed monitoring-state time with an adult/no-passenger result at the check; it is not an implemented independent timer proving 60 uninterrupted seconds of an empty cabin. Buzzer calls are present as commented code and should not be described as a completed active output.
+The 60-second timer is elapsed monitoring-state time, not a timer proving 60 uninterrupted seconds of an empty cabin. In `932caeaa`, the branch was restricted to Adult/NoPassenger; `548e6293` broadens it to all non-Child results, including NA. Buzzer calls are present as commented code and should not be described as a completed active output.
 
 Some inherited comments describe the warning strategy as Euro NCAP compliant. The source provides an illustrative warning/intervention sequence, not compliance-test evidence. In particular, accelerated demonstration timing and a 100 ms application loop should be reported as the actual software behavior, without claiming certification.
 
@@ -1508,15 +1713,171 @@ The principal open questions are actual sample/timestamp rate, CIR scaling and A
 
 ### 5.22 Report-ready description of task 7
 
-> I integrated child-presence sensing into the main SDV runtime so the radar anchor could collect measurements while Orin or S32G3 controlled acquisition and performed processing. The work included diagnostic radar start/stop control, CAN-FD ISO-TP reassembly, decoding 64-tap complex CIR observations, bounded asynchronous buffering, and a C++ adaptation of the supplied signal-processing core. I aligned tap ranges, timestamps, filters, NUDFT/CFAR behavior, and thresholds with the new radar reference, then connected the resulting classification to the existing public CPD interface and warning policy. I also added history invalidation and stream watchdogs so interrupted sensing would not continue to present stale results. Numerical regression and transport checks supported the implementation, while real-cabin calibration and detection-performance validation remained separate work.
+> I integrated child-presence sensing into the main SDV runtime so the radar anchor could collect measurements while Orin or S32G3 controlled acquisition and performed processing. The work included diagnostic radar start/stop control, CAN-FD ISO-TP reassembly, decoding 64-tap complex CIR observations, bounded asynchronous buffering, and a C++ adaptation of the supplied signal-processing core. I aligned tap ranges, timestamps, filters, NUDFT/CFAR behavior, and thresholds with the new radar reference, then connected the resulting classification to the existing public CPD interface and warning policy. I added history invalidation and ingress watchdogs to clear results after detected sensing interruptions, while retaining the model-availability and policy limitations described in §5.23. Numerical regression and transport checks supported the implementation, while real-cabin calibration and detection-performance validation remained separate work.
 
 The strongest report examples are the planar byte-layout correction, using radar timestamps rather than host arrival cadence, the distinction between broker state and a loss-sensitive fragment stream, and the separation between diagnostic access, message authentication, algorithm regression, and detection accuracy.
+
+### 5.23 Precise pipeline continuity and application-lifecycle limits
+
+The final implementation has three different forms of availability: accepted sensor ingress, a usable algorithm window/evaluation, and successful publication of a public result. The separation is essential when interpreting `RadarSession=1` and `Subject=0`.
+
+```mermaid
+sequenceDiagram
+    participant V as Public broker
+    participant A as CPDApp policy loop
+    participant B as MasterBackbone
+    participant R as Direct CAN source / Anchor 1
+    participant Q as SensorPipeline worker
+    V->>A: RadarSession = START
+    A->>Q: Start fresh queue/model; clear result to NA
+    A->>B: Request Wake phase; wait for acknowledgement
+    A->>R: Extended session + diagnostic unlock + pre-start Stop + Start
+    A->>B: Request Running prerequisites
+    R-->>A: Source Start returns success
+    A->>A: Arm first-frame watchdog; enter MONITORING
+    R->>Q: Complete decoded 64-tap records
+    Q->>Q: Check age, session and sequence; update history
+    Q-->>A: Evaluation callback after evaluation stride
+    A->>V: Publish mapped result when first available or changed
+    V->>A: RadarSession = STOP
+    A->>R: Stop acquisition/source before pipeline shutdown
+    A->>Q: Stop, discard pending work and join worker
+    A->>V: Publish NA and reset policy/session state
+```
+
+This diagram summarizes radar integration implementation's implemented control/data relationship. A source callback can begin before `Start` returns, so the diagram is not a hard guarantee that ingress starts only after the watchdog is armed. The exact startup/stop preconditions remain in §5.5.
+
+#### Worked sequence examples
+
+`sequenceDiscontinuities` counts anomalous **transitions**, not the number of missing acquisitions. Under the default maximum tolerated missing count `0x7FFE`, the worker behaves as follows:
+
+| Previous → next sequence | Modular delta | Implemented effect |
+|---|---:|---|
+| `65535 → 0` | 1 | Contiguous wrap; no gap/reset. |
+| `100 → 105` | 5 | Count one discontinuity; tolerate four absent acquisition indices; retain history. |
+| `100 → 100` | 0 | Count one discontinuity and reset history. The current frame is then pushed as the first sample of the new history; it is not simply counted as a rejected submission. |
+| `100 → 99` | 65535 | Backward/ambiguous order; reset history, then begin again with the current sample. |
+| A changed nonzero session generation | Separate session check | Reset history and sequence tracking. This detects a change, not a monotonic generation-number ordering rule. |
+| A record older than 500 ms at worker dequeue | Independent age check | Drop the stale record and leading stale backlog; reset model/session history and publish reset/NA. |
+| Submission while the 256-record queue is full | Independent queue check | Discard pending backlog, increment overflow and mark the newly accepted record for history reset. |
+
+Thus the historical `sequence_gaps=63` means 63 non-contiguous transitions, not exactly 63 lost frames. Zero queue drops does not establish consecutive acquisition numbers. Tolerating a forward gap is an explicit trade-off with the sensor counter behavior; it does not interpolate missing CIR samples or prove loss has no classification effect.
+
+The callback runs on the pipeline worker after evaluation, outside the queue mutex. `CPDApp` publishes through a synchronous broker helper from that callback. Therefore queue decoupling bounds stored input but does not make every downstream action non-blocking: a stalled result publication can delay the processing worker. The nominal 100 Hz sensor setting, evaluation every 10 processed records and breathing recomputation every 50 records are different rates; no one of them guarantees a measured result-update rate.
+
+#### Ingress liveness is not model-result freshness
+
+`SubmitCirFrame` refreshes the CIR watchdog when `SensorPipeline::Submit` accepts the correctly shaped record into the queue. The worker checks age/sequence/session later. A stream of duplicate or otherwise history-resetting submissions can therefore keep ingress alive while preventing a usable window. This is a source-confirmed limit also identified in C006's review; the standalone watchdog tests do not exercise that entire application interaction.
+
+`BeginMonitoring` arms the watchdog **after** the synchronous source-start call. Its first-frame timeout therefore does not bound startup. Repeated UDS pending responses can renew the source's five-second response deadline, as described in §5.5; the same policy loop cannot promise to process a manual STOP while blocked inside that startup call. No separate application-level cancellation deadline was found.
+
+#### The 60-second rule requires a usable evaluation
+
+`ReadCPDResult` returns false while `mHasModelResult` is false. Initial startup and a history-reset callback clear that flag. `HandleMonitoring` returns immediately when that read fails, before reaching its elapsed-time branch. A regular algorithm evaluation with a ready motion window can set the flag true **even if its enum is NA**; that NA then participates in the non-Child timeout branch.
+
+Consequently two cases that display NA differ internally:
+
+- **Evaluated but inconclusive:** a usable window produced NA. The non-Child elapsed-monitoring check can stop the session after its configured interval.
+- **No usable evaluation:** startup/history resets never yielded a ready window. That timeout branch is skipped. Ingress watchdog handling may still stop the session if ingress ceases, but accepted duplicate/history-resetting traffic can evade both conditions.
+
+The implementation therefore does not justify an unconditional claim that every inconclusive or malfunctioning CPD session stops within 60 seconds. This qualification narrows the earlier chat summary that the change “prevents the radar from running indefinitely.”
+
+#### Result invalidation and warning-state transitions are separate
+
+A history reset clears the local result and publishes NA. It does not, by itself, return an already escalated policy state to IDLE. `HandleInitialWarning` has its limited non-Child check, but the configured 50 ms initial warning and 100 ms policy loop permit rapid escalation. `HandleEscalationWarning` checks driver proximity and elapsed time rather than continuously requiring a Child result. Therefore the report may describe implemented warning/door/light requests, but not a continuously revalidated, debounced child-presence intervention policy. No complete physical warning/intervention acceptance run was recovered.
+
+**Implementation provenance:** radar integration implementation `CPD_sensor_pipeline.cpp` (`Submit`, `Run`), `CPD_app_MainFunction.cpp` (`BeginMonitoring`, `SubmitCirFrame`, `ReadCPDResult`, policy handlers), and synchronous `PublishResult`/SDK calls. The new host checks in §6.4 validate the existing standalone algorithm/pipeline suites; they do not validate the full policy, broker-stall or cancellation scenarios above.
+
+
+### 5.24 Complete acquisition-to-result walkthrough
+
+The integrated radar runtime has one sensor-input owner, one processing worker and one application-policy loop. The input owner controls Anchor 1 and reconstructs complete measurements; the worker calculates motion/breathing; the policy loop decides how a result affects the demonstration. This account includes their contracts so the report does not depend on inspecting the implementation repository.
+
+#### Starting an acquisition session
+
+1. The external client publishes current public `RadarSession=1`. The CPD policy loop sees START while IDLE, starts a fresh pipeline, clears its model-availability flag and publishes `Subject=0` (NA).
+2. The source requests private backbone phase **Wake/1** and waits for acknowledgement. MasterBackbone owns global NM/SysCtrl/TimeSync; CPD does not create another competing cyclic sender. The diagnostic source waits another 100 ms after wake acknowledgement.
+3. On raw SocketCAN, CPD transmits diagnostic ISO-TP on `0x701` and receives FlowControl/UDS replies on `0x721`. It sends `10 03`, requires extended-session acceptance, requests the `27 61` seed, signs using the supplied development access implementation, sends `27 62` with a 64-byte raw signature and requires unlock acceptance. The signature mechanism is not an ECDH application-key exchange.
+4. The source sends FE80 Stop as cleanup, clears pending/reassembly/session data, then sends FE80 Start using the exact 25-byte configuration in §5.5. A pre-start `7F 2E 24` is explicitly tolerated; unrelated negative responses are not. Successful Start is `6E FE 80`.
+5. The backbone is requested to enter **Running/2**, enabling the CPD profile's control/time-synchronization prerequisites. The source enables fresh CIR delivery for the new session generation. Once source startup returns, the application arms the three-second first-frame watchdog and enters MONITORING.
+
+The preceding sequence uses diagnostic access and leaves A2 measurement CMAC verification disabled. Secured service mode is a separately retained path with A0/A5 control, authenticated acknowledgements and freshness grants. It was not the successful physical path established by the retained bench output. It must not be implied by the branch name or the presence of SecOC code.
+
+The direct input uses **`CAN_RAW` plus application ISO-TP**, because the observed S32G kernel lacked `CONFIG_CAN_ISOTP`. This is not the Linux kernel's ISO-TP socket implementation. The socket enables CAN-FD and receives the selected diagnostic/CIR IDs locally, avoiding a broker round trip for each required FlowControl.
+
+#### From physical CAN fragments to one observation
+
+Anchor 1's CIR messages arrive on **`0x421`**. After a First Frame, CPD sends FlowControl on **`0x401`**, requesting a block size of `0x0F` and zero separation. A normal diagnostic measurement PDU has **270 application bytes**. A physically observed carrier sequence was:
+
+```text
+0x421: FF, 64 data bytes; ISO-TP length 0x10E = 270
+0x401: FC, 8 data bytes; 30 0F 00 ...
+0x421: CF sequence 1, 64 bytes
+0x421: CF sequence 2, 64 bytes
+0x421: CF sequence 3, 64 bytes
+0x421: CF sequence 4, 20 bytes
+```
+
+The payload accounting is `62 + 63 + 63 + 63 + 19 = 270`: the two-byte FF header and one-byte CF headers are transport overhead. The final frame is legitimately shorter than 64 bytes. Padding is removed using the announced application length. A missing/wrong consecutive-frame sequence prevents completion of that observation; a new First Frame starts a new assembly.
+
+The resulting envelope is `A2 00`, a 264-byte payload, one freshness byte and a three-byte authenticator. The default diagnostic decoder checks the prefix/length, removes the envelope/trailer and interprets the payload as:
+
+```text
+bytes   0..1    retained header bytes
+bytes   2..3    unsigned 16-bit acquisition sequence, big-endian
+bytes   4..7    unsigned 32-bit radar timestamp ticks, big-endian
+bytes   8..135  64 signed 16-bit real components, big-endian
+bytes 136..263  64 signed 16-bit imaginary components, big-endian
+```
+
+Real and imaginary arrays are planar. A component `FF E0` is −32, not 65,504; paired with imaginary `00 64`, it becomes `complex<float>(−32,100)`. The decoder performs direct integer conversion, not a validated AGC or physical-amplitude calibration. One complete observation also carries local receive time, session generation and an optional history-reset marker.
+
+The radar's timestamp, not network arrival spacing, defines slow time. At 1,200,000 ticks/s, an increment of 12,000 ticks represents 10 ms. **Calculated example:** `0xFFFFF000 → 0x00001EE0` is an unsigned 32-bit increment of 12,000 despite wraparound. Actual sample gaps still matter: timestamp-aware processing does not invent the missing observations.
+
+#### Queue ownership and numerical processing
+
+The receiver submits complete 64-tap observations to a condition-variable worker. The default pending limit is 256 records and maximum dequeue age is 500 ms. Overload drops the pending backlog and resets history; stale records are discarded; duplicate/backward/session transitions reset history according to §5.23. A broad tolerated forward acquisition-counter gap does not mean that every radar measurement arrived.
+
+The worker pushes usable records into the transport-independent detector and requests an evaluation every ten processed records. The detector keeps up to 1400 filtered observations. Its numerical stages are:
+
+1. Initialize and apply the 0.99-pole slow-time high-pass filter to suppress the static component; initialization uses the 50-frame boundary described in §5.13.
+2. For motion, use 700 observations and taps 11–49. Average/downsample by 25, run the recorded signal/background IIR filters, combine sample-variance/chunk-mean statistics and calculate `10 × ln(signal_strength/noise_strength) − 20`.
+3. For breathing, use 1400 observations, chunk-local three-sample averaging, the magnitude-2 normalization gate and radar timestamps. Compute both frequency signs over 0.1–1.25 Hz in 0.05 Hz steps. The spectrum covers all 64 taps so the detection aperture's training neighborhoods remain available.
+4. Test frequencies in the 18–60 BPM band and taps 11–57 using the specified CFAR stencil: 78 actual training cells and the preserved 114-based scale. Select accepted spectral energy, calculate base-10 power score, subtract −7.4 dB and report BPM as `60 × frequency`.
+5. Preserve the current result ordering: insufficient/inconclusive data→NA; strong reference motion score at least 30→Adult; otherwise a full-window positive breathing estimate→Child; all remaining cases→NA. The NoPassenger enum remains available to the application contract but is not emitted by this detector.
+
+The exact filter coefficients, recurrences, frequency signs, normalization boundaries and CFAR scale are already written in §§5.13–5.16. They are part of the numerical contract, not a request to recover a MATLAB model or inspect C++ again. The application adds rolling history/lifecycle management around the supplied numerical core; that does not transfer ownership of the original algorithm to this task.
+
+#### Worked classification calculations
+
+These examples explain the implementation using hypothetical calculated scores. They are **not recordings, calibration results or performance tests**.
+
+| Available observation/evidence | Calculation | Published category |
+|---|---|---|
+| Fewer than 700 usable observations | Motion window not ready | NA |
+| 700 observations; `signal/noise = exp(2.5)` | Motion score 25, margin 5, below strong-motion threshold 30; no breathing window yet | NA |
+| 1400 observations; same moderate motion; strongest accepted breathing at 0.50 Hz with score −5 dB | Breathing margin `−5 − (−7.4) = 2.4 dB`, rate `60 × 0.50 = 30 BPM` | Child |
+| 700 or more observations; `signal/noise = exp(3.1)` | Motion score 31, satisfying the configured strong-motion threshold | Adult, taking precedence over breathing |
+| Full window but no accepted breathing and no strong motion | No validated empty-cabin classifier exists | NA |
+
+The 20/30 motion values are in the natural-log reference score's units, not conventional power dB; the breathing score uses `log10`. Nominal 100 Hz gives approximately seven-/fourteen-second observation counts, but irregular delivery changes actual elapsed time. None of these thresholds establishes biological age, a fixed seat's measured position or reliable real-cabin classification.
+
+#### Publication, policy and stopping
+
+A regular evaluation with a ready motion window sets local model availability. Its first result or a changed enum is mapped to public `Subject`; an explicit history-reset callback clears availability and publishes NA. The synchronous publication runs from the processing callback, so a broker stall can delay processing even though input queue memory is bounded.
+
+The application uses the result in IDLE/MONITORING/INITIAL_WARNING/ESCALATION_WARNING/INTERVENTION. Child can initiate hazard-light requests and eventually door-unlock requests. A non-Child evaluated result participates in the 60-second monitoring-time check. An unavailable model result returns before that check, and escalation does not continuously require a new Child result; these implemented limits are explained explicitly in §5.23.
+
+Manual STOP or a detected ingress timeout resets the application. Shutdown disarms the watchdog, stops the source/requests radar Stop and releases its backbone demand, then stops and joins the processing worker, discards pending records and publishes NA. The source is stopped before the pipeline to prevent further submissions into a stopped worker. Ordinary manual restart starts a fresh acquisition session; there is no demonstrated autonomous end-to-end recovery service guaranteeing that all faults reconnect successfully.
+
+The retained physical success and failures are stated in §6.5. In particular, the successful 2065-record run used an earlier detector. It proves that acquisition, direct reception, processing and result publication could operate on S32G3 in that arrangement. It does not retrospectively validate the final detector's calibration or every simultaneous-ranging configuration.
+
 
 ## 6. Validation and the strength of the evidence
 
 ### 6.1 Checks rerun while preparing this reference
 
-The following existing tests were compiled/run against the inspected source on 15 November 2026. These checks did not change project source or operate physical hardware. Executables and the isolated September snapshot were placed under `/tmp`.
+The original reference records the following tests as compiled/run on 15 November 2026 against its original inspected snapshots, including `932caeaa`. These checks did not operate physical hardware. Executables and the isolated September snapshot were placed under `/tmp`. The initial 2 December chat review did not rerun these checks. The subsequent source-completion review ran the selected radar integration implementation algorithm and pipeline suites as recorded in §6.4; the other earlier results are not silently transferred to a new target configuration.
 
 | Check | Result | What it supports |
 |---|---|---|
@@ -1540,6 +1901,8 @@ The May commit describing a built APK, July autostart milestone, and August comm
 
 The recorded-reference replay test is especially important to phrase accurately. Its expected numerical margins are encoded in the test, and the handover reports reference alignment. With recordings absent here, the present review confirms the **existence and intended oracle of the regression test**, not a newly observed replay result.
 
+**Recovered live evidence:** The 2 December history review adds retained S32G3 command output from the 1 August conversation: accepted diagnostic startup/stop, direct CAN CIR reception, model output Adult, and a session with `accepted=2065 processed=2065 dropped=0 stale=0 overflows=0 sequence_gaps=63 history_resets=0`. This establishes an earlier live acquisition-to-result bench path, using the earlier detector. It does not establish the final hardware-aligned detector's cabin accuracy, lossless anchor generation, a visually verified dashboard result, or simultaneous final ranging/CPD acceptance. The full retained run, counters, failures and interpretation are reproduced in §§6.5–6.6.
+
 ### 6.3 What each validation layer can and cannot establish
 
 | Evidence layer | Valid conclusion | Conclusion it does not establish |
@@ -1554,6 +1917,131 @@ The recorded-reference replay test is especially important to phrase accurately.
 | Full target demonstration | Observed features work in that tested arrangement. | Production readiness, broad hardware support, standards certification, or a safety guarantee. |
 
 The final report can present the work confidently at the implementation and regression levels while explicitly separating the remaining calibration/interoperability work. This is more informative than either claiming complete validation or describing all work as untested.
+
+### 6.4 Checks performed during the 2 December source-completion review
+
+The selected radar integration implementation source was extracted from local Git to `/tmp/keykeeper_reference_completion/B7`; the worktree branch and application source were not changed. Two existing test executables were compiled and run on the review host: Linux `aarch64`, GCC/G++ **11.4.0**, target `aarch64-linux-gnu`, C++20, `-O2 -Wall -Wextra -Werror`. The pipeline executable additionally uses `-pthread`. This is a host verification on the main development device, not execution on S32G3 or an Android APK build.
+
+| Existing suite / inspection | Observed result | Exact scope |
+|---|---|---|
+| `cpd_python_compatible_test` in the radar integration implementation | Passed, exit 0; output `CPD hardware-aligned algorithm tests passed` | Eight top-level cases: hardware defaults, ignored edge taps, motion-window readiness, no-detection→NA, moderate motion→NA, strong motion→Adult, timestamp-aware breathing and CFAR noise rejection. |
+| `cpd_sensor_pipeline_test` in the radar integration implementation | Passed, exit 0 | Four top-level cases: standalone liveness watchdog boundaries, lifecycle/input validation/callback, configured sequence-gap tolerance, and hardware-timestamp forwarding. This does not mean every application recovery scenario was tested. |
+| Private recorded-reference replay | Not run | External `local_truth/.../test_inputs` recordings remain unavailable; expected numerical values are an inspected oracle. |
+| Full S32G/Android builds and physical tests | Not run in this review | Previous build/chat/device evidence keeps its original scope. No new deployment, CAN traffic or vehicle action occurred. |
+
+For reproducibility, from a clean extraction of radar integration implementation, the exact standalone compilation forms are:
+
+```bash
+g++ -std=c++20 -O2 -Wall -Wextra -Werror \
+  -I CDS/Services/CPD_cpp/include \
+  CDS/Services/CPD_cpp/src/cpd_python_compatible.cpp \
+  CDS/Services/CPD_cpp/test/cpd_python_compatible_test.cpp \
+  -o /tmp/cpd_algorithm_test
+/tmp/cpd_algorithm_test
+
+g++ -std=c++20 -O2 -Wall -Wextra -Werror -pthread \
+  -I CDS/Services/CPD_cpp/include -I CDS/Services/CPD_app/src \
+  CDS/Services/CPD_cpp/src/cpd_python_compatible.cpp \
+  CDS/Services/CPD_app/src/CPD_sensor_pipeline.cpp \
+  CDS/Services/CPD_app/test/CPD_sensor_pipeline_test.cpp \
+  -o /tmp/cpd_pipeline_test
+/tmp/cpd_pipeline_test
+```
+
+These commands intentionally compile the existing hardware-independent suites without pretending that the unavailable full dependency graph, broker, CAN source or physical sensor ran. Their useful result is confirmation that the **selected final classification revision**, including NA behavior, passes its retained synthetic expectations. Some cases deliberately override thresholds or use smaller pipeline windows to force particular paths. Passing them does not calibrate the default 20/30 motion scores or −7.4 breathing threshold, establish uninterrupted 100 Hz processing, or reproduce the private recorded-data oracle.
+
+
+### 6.5 Recorded integration incidents and outcomes
+
+These records are reproduced here as explanations and sanitized observations, not merely pointers to private chats. Local dates identify when the conversation captured the output. Some S32G journals carried a 2025-05-29/30 board clock inside July/August 2026 chats; that board clock is not treated as the calendar date of the experiment. Chat-reported counts are identified separately from retained command output. Source IDs are optional provenance in §11.
+
+#### A. Legacy localization: display consistency was an explicit compatibility compromise
+
+P016, `requests[4]–[18]`, preserves the actual iteration. The author supplied messages with all-zero distances, proximity zero, zone disagreement, and an `IVIClient` reply of `Done`. A later sample paired distances `549,700,65535,65535` with zone `5`; the author described zone 5/11 oscillation even well outside the expected boundary. The author reported that a revised display was accurate but slow, then explicitly constrained the work: leave the services alone because this was a patch for old software and new hardware. The accepted direction was per-anchor nonzero caching and deriving display proximity/zone locally. The author accepted that the backend zone was then ignored.
+
+This supplies contemporaneous rationale for §3.2. It does not prove that all cached anchors came from the same acquisition or remained fresh. The assistant itself noted temporal mixing of old and new slots. maintenance implementation retains a latest-nonzero cache without a per-anchor age limit. Claims of synchronized localization, eliminated physical noise, or a measured latency improvement remain assumptions. P017, `requests[1]–[6]`, separately documents missing yellow/green key-exchange UI colors, the author's rejection of dashboard edits, a trial of faster polling, and the request to restore synthetic gap filling. Thus the reconstructed progress was a deliberate compatibility choice; it is not a diagnostic reply log.
+
+#### B. Network recovery: an actual hardcoded endpoint and routing mismatch
+
+P020, `requests[13]–[20]`, reports app-specific log capture, a connection to `192.168.1.106:8090` stuck in SYN-SENT, absent Android routing to the compatibility subnet, and repair through the Orin's Wi-Fi address. The author required COM to run on Orin, then requested root ADB, Android user 13, and app restart after network setup. The chat reports an ESTABLISHED COM connection after reapplying the route. Some earlier assistant explanations about DNAT and wildcard binding were tentative or oversimplified; they are not adopted as network facts here.
+
+maintenance implementation `setup_network.sh` and its watcher substantiate the implemented aliases/routing/reconnect mechanism. The chat establishes a concrete incident and a reported recovery, not a systematic cold-boot/Wi-Fi-loss test matrix. C001, line 241 and preceding inspection output, later identifies the direct-LAN addresses in the configuration ledger in §6.6. These are different bench arrangements, not interchangeable IP examples for one unchanged APK.
+
+#### C. Key exchange: an observed hang became an observed bounded failure
+
+C004, line 574, contains the author's repeated `RxReceiveMsg: Waiting for data` trace; line 606 adds repeated `Processing Anchor_SecCreateShareKey`. The subsequent implementation/build report describes receive deadlines, length reconstruction, response-size validation, and bounded fresh-key retries. Most usefully, the author then pasted this outcome at line 746:
+
+```text
+Received data (SecCreateShareKey): 7f 31 7f
+Invalid SecCreateShareKey response (attempt 3/3).
+Setting KeyExchange status to 253 for anchor index 2
+```
+
+This is concrete evidence that one rejected routine reached the bounded failure state. It does not prove recovery on a later retry, exhaustive silence/partial-response coverage, or successful regeneration of fresh private material on hardware. Source establishes the retry implementation; no key material needs to appear in the report. The feeder's growing update count was also investigated: C004 line 704 explains that the counter added a fixed batch size and could overstate traffic. It should not be used as a throughput measurement.
+
+#### D. CPD transport: distinguish each failure before claiming the final result
+
+C006 records several different failure boundaries, which should form one integration case study:
+
+1. **Secured service mode did not start on the observed anchor.** The July 29 record reports repeated A0/A5 on `0x170`, Anchor 1 status on `0x351`, and no A1/CIR on `0x421` (lines 759–793). A key/firmware mismatch was a hypothesis, not proven by a peer rejection. This is evidence against claiming successful physical secured-mode interoperability.
+2. **The supplied diagnostic flow was initially incomplete.** A01 and C006 lines 936–1014 supplied session entry and Bosch `61/62` access before FE80. Later logs show `50 03`, `67 62`, and `6E FE 80`. The first DLC-8 request fix exposed a different receive-side error: a 52-byte seed response carried in a 64-byte CAN-FD frame had been truncated to one eight-byte part. radar integration implementation ultimately uses direct diagnostic reception.
+3. **A valid short final CAN-FD frame was discarded.** C006 line 1931 reports a physical sequence of 64/64/64/64/20-byte frames for a 270-byte ISO-TP PDU. Requiring every DBC carrier part rejected the final frame, so no complete CIR reached processing. Accepting the contiguous valid DLC fixed that specific boundary; it did not by itself solve frame atomicity or latest-value overwrites.
+4. **Atomic publication improved broker reception, but timing still constrained the stream.** The July 31 chat reports 597 complete A2 messages from 598 started transfers and a small feeder queue after grouping physical frames (line 2563). This is a chat-reported run summary. Subsequent observed sequence jumps and short sessions still prevented useful windows. The approximately 20 Hz route and suggested 80% acquisition-counter gap were particular debugging observations/inferences, not a controlled loss-rate experiment or proof of where the missing samples were discarded.
+5. **The first direct receiver depended on a missing kernel facility.** Retained outputs at lines 4034/4040 show `Protocol not supported` and `# CONFIG_CAN_ISOTP is not set`. The implementation moved to `CAN_RAW` with application ISO-TP and immediate local FlowControl. This is a concrete target-platform constraint, not an assumed reason for choosing userspace reassembly.
+6. **A later direct path did operate on the target.** Retained output and final summaries at lines 4943–5107 establish the earlier-model acquisition/result run below. The record also contains failed attempts and source changes; success is attributed only to the successful configuration.
+
+Sanitized excerpts from the 1 August tool output, C006 line 5078, are sufficient to show the result without credentials or raw security seeds:
+
+```text
+UDS_DiagnosticSessionControl accepted=true data=50 03 ...
+UDS_SecurityAccess_SendKey accepted=true data=67 62
+UDS_WriteDataByIdentifier_FE80_Stop accepted=false tolerated=true data=7F 2E 24
+UDS_WriteDataByIdentifier_FE80_Start accepted=true data=6E FE 80
+CPDApp: Model result=Adult value=3 ... breathing_bpm=NA
+UDS_WriteDataByIdentifier_FE80_Stop accepted=true data=6E FE 80
+CPDApp: CIR cache statistics accepted=2065 processed=2065
+    dropped=0 stale=0 overflows=0 sequence_gaps=63 history_resets=0
+```
+
+These counters support delivery of every **accepted** frame to the pipeline worker in that run. They do not prove every radar acquisition reached the host. Sixty-three sequence discontinuities remain; attributing all of them to anchor-side counter behavior is an assumption. This historical output uses the earlier Python-style C++ model and logs scores near 20; it is not a measurement of the later 700/1400-frame, threshold-30 detector. The raw journal's phrase `Manual START received from UI` is a software log label: the scripted test used the public broker, so the label alone does not establish a visible UI interaction.
+
+The same retained systemd snapshot reports `Memory: 14.7M (peak: 16.5M)` and `CPU: 25.708s`. These are one process's historical systemd observations, not an algorithm benchmark, sustained CPU percentage, final-detector memory requirement, or proof of target capacity at 100 Hz.
+
+#### E. Stop/start and shared ownership: accepted diagnostics were insufficient
+
+Retained output at C006 lines 2842–2867, and the explanation at line 2762, support an **observed** pre-start `7F 2E 24`, followed after the fix by an accepted Start and accepted runtime Stop. The intermediate hard-reset strategy was superseded by FE80 Stop/Start. The chat explains that `51 01` acknowledges reset acceptance rather than reboot completion; no final claim of per-session ECU hard resets should be made. An interim TesterPresent-every-two-seconds proposal was implemented during debugging, but radar integration implementation's selected default has TesterPresent disabled. The final default follows code, not the earlier promise.
+
+C006 lines 5783–7502 document the real coexistence problem: services remained alive while distances stopped changing, and CPD's global control traffic conflicted with ranging's traffic. A later run showed FE80 acceptance but no CIR after ranging; range masks, stop-buffer handling, per-profile ownership and control payloads were revised. The final restored ranging profile is visible in radar integration implementation. Several assistant diagnoses changed as new traces arrived, including key-order/authentication hypotheses. They must remain hypotheses. The record ends with implementation/build checks and an offered coexistence test procedure, not a retained successful final all-services acceptance run.
+
+#### F. STM32 K-Line: successful host framing did not establish vehicle success in every trial
+
+C008 contains USB HELLO/CLAIM success followed by BUS_ERROR or echo/session timeouts. The author's pasted vehicle trial at line 525 is especially precise:
+
+```text
+KWP_OPEN_SESSION: response ACCEPTED
+completion event: TIMEOUT
+KWP_OPEN_SESSION FAILED elapsed_ms=177
+```
+
+This proves command acceptance and correlated failure reporting; it does not prove ECU communication, lock, or unlock in that trial. A clean echo test also timed out after fast-init passed (line 587). The 12 August migration report at line 757 says the service and car-test executable built, and explicitly says no live lock/unlock was issued during that verification. U01 separately confirms successful real-car testing and the observed demonstration delay. Both facts belong in the report, with their different evidence levels.
+
+In the October continuation, the author explicitly identifies missing common ground (C012 line 123), after another logged initialization timeout. This supplies a real electrical-debugging incident; it does not by itself identify the cause of every August failure or provide a successful post-fix trace. C015's October 5 continuation contains a concrete S32G driver limitation: the STM32 enumerates as `0483:5740`, but no `/dev/ttyACM*` exists. Retained command output at lines 55/78 shows `# CONFIG_USB_ACM is not set` and `# CONFIG_USB_SERIAL is not set`. This explains why enumeration did not yield a serial endpoint on that board image. A UART alternative and kernel rebuild were proposed; no successful post-change S32G vehicle test is retained. USB enumeration must not be described as a completed vehicle-action test.
+
+
+### 6.6 Actual configurations, results and evidence limits
+
+This is a configuration ledger, not a timesheet. Dates locate records and do not determine the internship scope. Unknown fields remain unknown.
+
+| Configuration / evidence date | Board and software boundary | Dashboard and physical communication | What the evidence establishes |
+|---|---|---|---|
+| Legacy compatibility bridge; Apr–May chats | Orin services/COM, distributed Raspberry Pi feeder; historical ancestors of maintenance implementation. Exact flashed images and demo binary hashes unavailable. | Legacy WebSocket dashboard on AIVI2. May record: Android `192.168.8.139`, Orin Wi-Fi `192.168.8.185`, compatibility aliases `192.168.1.105/.106`. | Author confirms an urgent temporary bridge. P016 has localization messages and `IVIClient` acknowledgments; P020 reports restored TCP connectivity. This is not a full vehicle-command acceptance record. |
+| Direct-LAN head unit; 9–10 Jul chats | Orin Ethernet `192.168.56.100`; distributed feeder path; maintenance implementation development history. | Android `192.168.56.240`, package `com.neoslusion.keykeeperdashboard`; public broker `192.168.56.100:55555`. | C001 retained device/network inspection supports this arrangement. A connected process, RPC traffic, feature completion, and physical action remain separate milestones. |
+| S32G3 deployment/handover; Jul/Aug records and U01 | S32G399ARDB3 as main service/broker host and feeder/CAN boundary; selected maintenance branch maintenance implementation. Exact board image/kernel release not established. | Headless S32G3; external Android head unit or Orin UI. K-Line can be owned by one selected host. | U01 confirms this as final handover configuration. C004 records systemd deployment and actual target debugging. This does not establish every later optional feature as jointly accepted. |
+| New-anchor CPD bench; 31 Jul–1 Aug records | S32G3 `keykeeper-cpd.service`, historical radar integration implementation development version leading to `5e4f4ffa`; MasterBackbone and feeder/brokers present. Live binary hash and exact sensor firmware unavailable. | Anchor 1; S32G `can0`; diagnostic `0x701/0x721`, CIR `0x421/0x401`; public broker `192.168.56.101:55555`, private broker local. | Retained output establishes diagnostic startup, live CIR, earlier-model Adult output, and repeated Stop/Start. The decisive scripted test wrote `RadarSession` through a compatible KUKSA client, so it does not independently prove a physical UI click/display. |
+| Legacy NXP CPD on Orin; 9–13 Aug records | maintenance implementation Python/NXP workflow, distinct from radar integration implementation direct-CAN integration. | User explicitly says the NXP board is connected to Orin. FT4222-based USB acquisition and Python result producer; optional `--orin-cpd` arrangement. | Confirms a real legacy board connection and launch requirement. C009 first omitted Python, then corrected the flow after the user's objection. A launcher success alone is not a sensor-detection result. |
+| Final selected CPD source | radar integration implementation `548e6293`; hardware-aligned C++ detector, direct raw CAN source, shared MasterBackbone; updated result semantics. | External UI/public broker; Anchor 1 diagnostic bench mode by default. | Implementation is concrete. Author confirms uncalibrated behavior and artificially achieved states. The recovered earlier successful run must not be relabeled as validation of this final detector or of reliable occupant classification. |
+| STM32 K-Line adaptation; Aug and Oct records | maintenance implementation `4e5eba5a` retained in `834b7fd9`; Orin USB CDC host, later S32G cross-build/enumeration work. Firmware manual v1.1 was supplied; exact flashed firmware hash unavailable. | `/dev/ttyACM0`, STM32G431 gateway and L9637D K-Line path. Earlier host path used `/dev/ttyTHS1`. | U01 confirms real-car testing and an observed delay below 200 ms. Retained chats also document unsuccessful initialization/echo runs. They do not supply a complete successful gateway lock/unlock/light trace or equivalent S32G car-test result. |
+
 
 ## 7. Consolidated development timeline
 
@@ -1584,6 +2072,7 @@ Dates below use author dates unless a merge/integration date is explicitly given
 | **20 Aug** | Android/EMC adaptation merged into development. | 3, 5 | `7a95be57` merge. Integration milestone rather than duplicated implementation credit. |
 | **12 Sep**, merged 24–25 Sep | Build/deploy orchestration consolidation, manual build/export/CI, headless runtime adjustments, and mode-routing tests. | 3, supports 5 | `3e5b4f36`, with integration merges such as `59633971` / `f2337576`. |
 | **25 Sep** | Key-exchange enum/name alignment and bounded waiting adapted to the newer CAN-stack branch. | 3 | `ecdce123`, `dae9b650`. Carries the same reliability requirement across a newer transport architecture. |
+| **28 Sep commit; requested/implemented in 13 Aug chat** | Revised CPD result mapping: moderate/inconclusive evidence remains NA, Child requires breathing, NoPassenger is not emitted; non-Child monitoring timeout includes NA. | 7 | `548e6293`; [C006](#11-optional-provenance-register) lines 8362–8493. Commit timing is not first implementation timing. |
 | **14 Nov** | Local report-document stash objects. | Documentation context | The locally visible stash contains the two Word files; no additional task 3/5/7 implementation is inferred from it. |
 
 ### 7.1 How duplicated implementations are consolidated
@@ -1791,7 +2280,7 @@ Private coordination values have no DBC mapping. They coordinate software; the f
 | Host time versus radar ticks | Host steady time checks age/liveness; radar ticks define the breathing analysis time axis. |
 | Signed CIR versus unsigned carrier | DBC carrier integers transport bytes; individual CIR real/imaginary samples are signed 16-bit values. |
 | Router cache versus atomic sample | Router cache is latest valid value per slot, not synchronized acquisition. |
-| `NA` versus NoPassenger | Missing/inadequate evidence versus a full-window negative detection. |
+| `NA` versus NoPassenger | NA includes inconclusive/negative detector evidence at `548e6293`; NoPassenger remains an enum but is not emitted by this detector. The older `932caeaa` emitted it for a negative full window. |
 | Diagnostic unlock versus protected CIR | UDS security access permits a control operation; it does not authenticate the default bench measurement stream. |
 | 20/30 motion score versus −7.4 breathing dB | Different score constructions. Motion uses a natural logarithm in the implementation; breathing uses base-10 power dB. |
 | CFAR `1e-5` versus field false-positive rate | Algorithm threshold parameter versus measured end-to-end performance. |
@@ -1966,7 +2455,7 @@ All substantive explanations and values needed to draft these task chapters are 
 | New CAN-stack timeout fix | `KeyExchange_Init.cpp`, `KeyExchange_StateMachine.cpp`, `KeyExchange.hpp` | `dae9b650`; state-name alignment at `ecdce123`. |
 | Old CPD data flow | `CDS/Services/CPD_python/src/apps/testware/radar/rbd_main_breathing_rate_estimation_live.py`, its live config, NXP device/FT4222H drivers | Inherited vendor-specific acquisition/processing context. |
 | Generated legacy model | `CDS/Services/CPD_cpp/src/rbdChildPresenceDetection*.cpp`, include files | Retained for comparison; not the new `cpd::algorithm` implementation. |
-| Current detector | `CDS/Services/CPD_cpp/include/cpd_python_compatible.hpp`, `src/cpd_python_compatible.cpp`, tests | `932caeaa` lineage, including August hardware alignment/classification additions. |
+| Current detector | `CDS/Services/CPD_cpp/include/cpd_python_compatible.hpp`, `src/cpd_python_compatible.cpp`, tests | `548e6293`, descended from `932caeaa`, with revised classification and non-Child monitoring timeout. |
 | CPD source/transport/pipeline | `CDS/Services/CPD_app/src/CPD_databroker_source.*`, `CPD_cir_transport.*`, `CPD_sensor_pipeline.*`, `CPD_app*` | Current direct-CAN default and retained secured broker path. |
 | Shared anchor platform/security | `CDS/Services/MasterBackbone`, `CDS/SDK/anchorcom` | Current source supersedes some older handover statements. |
 | Current ranging wire contract | `CDS/Services/Ranging/src/RangingProtocol.*`, `Ranging_MainFunction.cpp`, tests | Final restored path after `5edd64ea`. |
@@ -2020,4 +2509,68 @@ Use this index to locate the technical explanation inside this document. Every r
 | How can duplicated versions be discussed coherently? | Section 1.2 and chapter 7: named snapshots, date/identity policy, consolidated timeline and unified treatment by purpose. |
 | How should the technical facts fit the university report? | Chapter 8: material for every supplied report section, technical learning themes, example prose, and explicit boundaries around personal/organizational evidence. |
 
-The report-writing record is complete for the inspected implementations of tasks 3, 5, and 7 at the level described by the evaluation: the source references are provenance. Missing external datasets, physical measurements, original third-party field specifications, or personal records remain identified as unavailable evidence; revisiting this same code snapshot would not supply those missing facts.
+This document contains the implementation descriptions, recorded outcomes, author-confirmed context and remaining assumptions needed to draft the Task 3 and Task 7 technical account. No separate answer file, code checkout or chat archive is required to understand that account. Earlier Task 5 material remains outside this device review. Missing external datasets, physical measurements, original third-party field specifications, or personal records remain identified as unavailable evidence; revisiting this same code snapshot would not supply those missing facts.
+
+### 10.5 Writing the Task 3 and Task 7 report from this file
+
+**Scope of the current evidence review: Tasks 3 and 7 only.** Earlier Task 5 material is retained in chapter 4 for continuity and requires its own evidence from the device used for that work.
+
+Use this file as the complete technical drafting source for Tasks 3 and 7. The implementation is explained in chapters 2, 3 and 5; author-confirmed assignment/handover context is in §1.5; actual incident/result evidence is in §§6.5–6.6; tests and their limits are in chapter 6. The separately maintained question-answer file is an optional index, not a required source of missing facts. Local paths, branch names and hashes in §11 identify provenance after the behavior and results have already been explained here.
+
+| Proposed technical case study | Material to explain in the report | Concrete result that can be stated | Boundary to retain |
+|---|---|---|---|
+| Compatibility under changing stakeholder requirements | Temporary WebSocket/JSON bridge; latest-value versus event history; cached localization display; hardcoded endpoint/routing repair. Use §§3.1–3.4 and the incident ledger. | The emergency bridge was contributed; contemporary chats contain localization exchanges and reported network recovery. | Synthetic progress and per-slot caching are display compromises. They do not prove complete diagnostic transactions or synchronized fresh measurements. |
+| Moving a timing-sensitive vehicle interface behind a microcontroller | Host/gateway framing, ownership, matching asynchronous completion, KWP parameters, SDK/service boundaries and error propagation. Use §§3.5/3.11. | maintenance implementation implements the STM32 host adaptation; author confirms real-car tests; retained failed trials demonstrate diagnostic observability. | Door status is service-maintained; ordinary false-return failures do not execute the nominal second retry; timing observations lack an end-to-end measurement method. |
+| Moving radar control/processing into the main device | Supplied startup contract, direct CAN/application ISO-TP, variable DLC, frame boundaries, bounded queue, numerical core and public result mapping. Use §§5.1–5.18/5.23. | Retained S32G logs establish an earlier live acquisition-to-result chain; final source implements the hardware-aligned detector and its host synthetic suites pass. | The earlier live model differs from the final numerical detector. Calibration, occupant/seat/age accuracy and final coexistence remain unestablished. |
+| Integrating sensing with application policy | Result availability, reset-to-NA, ingress watchdog, scene activation, warning/escalation and shutdown conditions. Use §§5.19–5.23. | The implemented state machine connects detector results to public status and actuator requests. | A request is not physical actuation; ingress health is not model freshness; no-result monitoring and escalated warning have the source limits explained in §5.23. |
+
+For each case study, connect the problem to an actual implementation choice, then show a representative transaction or numerical example, the available validation, and the remaining limitation. Explain inherited components and personally adapted boundaries before discussing the result. Technologies belong in that explanation: for example, Protocol Buffers defines the typed RPC payload while the DBC defines CAN bit layout; neither replaces a field-level interface contract.
+
+The supported overall conclusion is integration of a working proof-of-concept software path, ownership of its build/deployment mechanisms, and concrete debugging across application, transport and hardware boundaries. It is not a quantified production-quality, safety-certification or detector-accuracy result. Missing firmware revisions, calibration records, formal acceptance and personal/team history are explicit evidence limits; inventing them would make the reference less complete as a factual account.
+
+## 11. Optional provenance register
+
+The implementation descriptions were reconstructed from the following local source snapshots. These identifiers are optional audit metadata; the implementation details and results themselves are already reproduced in chapters 2, 3, 5 and 6.
+
+| Source snapshot | Role in this reference |
+|---|---|
+| `feature/adapt_emc_version`, `834b7fd937ab503836775b341cb7b49244dcf54b` | Selected maintenance implementation for Task 3. |
+| `with_SecOC_turned_on`, `548e6293c85e716ac24a5380bfdd71dd37a9d56b` | Selected radar integration for Task 7. |
+| `932caeaa` | Earlier CPD snapshot used by the original reference; its classification differences are explained in §5.17. |
+| `4e5eba5a` / equivalent `d12b7775` | STM32 K-Line host adaptation, retained in the maintained system. |
+| `3e5b4f36` | Historical build/manual consolidation, outside the selected maintained-system snapshot. |
+| `dae9b650` | Historical newer CAN-stack wait helper; virtual-CAN scope is stated in §1.5. |
+
+The following IDs identify the material already summarized in this reference. No source needs to be reopened to understand the implementation or outcome claims. The full register is retained only for an optional audit. `VS` expands to `/home/pk_sdv/.config/Code/User/workspaceStorage`; `CX` expands to `/home/pk_sdv/.codex/sessions`. Paths and SHA-256 hashes identify the local transcript snapshot read in this review. The explanations and sanitized evidence below are sufficient to draft the report without access to those private stores.
+
+| ID | Local source path | Main relevance | SHA-256 |
+|---|---|---|---|
+| P001 | `VS/47cd1eee651f2205a449adbd1da695c3/chatSessions/e537b687-1f5e-4626-9e61-5fd91ab82f61.jsonl` | 6 Apr: missing runtime build directory/binaries | `9a06c6ad359ad614c2cfe52e9e97e12fd870da90ac80023971f061eb4342f61e` |
+| P004 | `VS/5e9a04af3c227d9df546b5393ec387d5/chatSessions/0a9cba55-197b-488c-b80a-39a01309bd9f.jsonl` | 28 Apr: missing library, wrong endpoint/protocol | `ed84d76ea28ec0f35c461b08229134757b108d63db04c18eb0f60cf26d6fce94` |
+| P016 | `VS/373a33859b93f9bd12d268bf14bc8286/chatSessions/af0c0813-8b6b-4798-b269-12a9731c8027.jsonl` | 29 Apr–3 May: localization router requirements and observed zero/jitter behavior | `876769ad8b73c16f8c7ad74faaa0154965e1b75ca408b0735ba98f9196175d24` |
+| P017 | `VS/373a33859b93f9bd12d268bf14bc8286/chatSessions/dfce33f5-9e63-400a-8a95-bc48e5bda042.jsonl` | 3 May: missing UI colors, rejected UI edits, progress gap filling | `6a5a83438cc34ab09042298fb5d2f3a5f7101b741bdd07ef0210fb796ae6c2ac` |
+| P020 | `VS/373a33859b93f9bd12d268bf14bc8286/chatSessions/236a4cb7-b553-46e7-acb5-642314ad5643.jsonl` | 5 May: actual Wi-Fi addresses, missing Android route, endpoint repair | `d23716ac5d9f6abe6b5978701e8d1395f40cc1d70b3ff87260b1d10708227aba` |
+| P025 | `VS/47cd1eee651f2205a449adbd1da695c3/chatSessions/a9463f6a-aa27-4871-b239-9b36b1109a2c.jsonl` | 14 May: feeder image/copy failures and Raspberry Pi runtime log | `ea015c58fb59cae8f14129f945118d26190c20e071833e27fdb31a6bf32ea28f` |
+| P027 | `VS/373a33859b93f9bd12d268bf14bc8286/chatSessions/a5e58561-6acb-4e02-be33-6235d7e3c4e5.jsonl` | 8 Jul: release artifact discovery request | `f30babc23788fac3671774f4f7f216bd949e9cac8279ce783e3c76dbe8583a4a` |
+| P028 | `VS/47cd1eee651f2205a449adbd1da695c3/chatSessions/780d25f7-6f54-472e-a10c-496eaf8eebd9.jsonl` | 8 Jul: repeated binary-path selection failure | `1039e97c1156df8ecb186f6011f0031bf7c4bbcea3682cfcfbdd597175df8e80` |
+| P029 | `VS/373a33859b93f9bd12d268bf14bc8286/chatSessions/30a82b2d-109e-4761-931f-b71e7b630972.jsonl` | 8 Jul: door-action requirement, retry design, observed early locking | `df881fb497b6034534fe86aa3d440c18e1e3dac119769a3c48f42785d1faf0f4` |
+| P030 | `VS/373a33859b93f9bd12d268bf14bc8286/chatSessions/530cc2ce-3303-4046-ad2d-af68dec6c73c.jsonl` | 9 Jul: head-unit app log and LAN workflow | `af6e09dfe35b6eebcb04d6c9b36b50158c1430f373bbf9a476daf21e20992df9` |
+| C001 | `CX/2026/07/09/rollout-2026-07-09T21-42-56-019f4754-ef73-73b1-be98-9e98cb30fb30.jsonl` | 9–10 Jul: measured LAN addressing, startup and feeder errors | `004bcc2b8b2d65ef058b7124869700cdfb16bfa8361eb0e3bcf06c3248328e91` |
+| C004 | `CX/2026/07/10/rollout-2026-07-10T16-56-44-019f4b75-43c0-7270-8677-0b5d63557163.jsonl` | 10 Jul–9 Aug: S32G startup, real key-exchange hang and bounded failure | `2772a09c868afd6aa26c7a3cf079b58bf8d5293cfbf5f34e54ec9293fd68164a` |
+| C005 | `CX/2026/07/14/rollout-2026-07-14T21-48-17-019f6119-a2fe-79f2-972d-433d57d6ff9f.jsonl` | 14 Jul: public key-exchange command, UI state 7 and separate backend diagnostic wait; earlier forked history is not independent evidence | `a38322cc29fd7c6deded90e2aa0928a1bf1fb08df320945d76478412f8e4b3c9` |
+| C006 | `CX/2026/07/26/rollout-2026-07-26T11-36-10-019f9cb5-8851-71e1-9900-15b247088b4b.jsonl` | 26 Jul–13 Aug: CPD live debugging, raw results, coexistence faults, algorithm decisions | `a0965a9b3c2dc46f3c4257c699194c8df37683ac797b872f6f2632975130a488` |
+| C008 | `CX/2026/08/04/rollout-2026-08-04T21-19-37-019fcd24-ed9b-7590-917c-ddf583f7336a.jsonl` | 4 Aug–3 Oct: STM32 K-Line tests and host migration | `215102747452a64c6cb90653826be4fcb0f9dcc624ceb67c6d57da4d07aa5619` |
+| C009 | `CX/2026/08/09/rollout-2026-08-09T11-31-43-019fe4ca-7bde-7460-b5d3-c2cb4b35fbe3.jsonl` | 9–13 Aug: real NXP USB connection, legacy CPD launch, reverted container split | `8fd53e4adeeded3e0a1d02394157d2f67d24cbef07d589c1996dc810a07c516b` |
+| C010 | `CX/2026/08/10/rollout-2026-08-10T13-44-48-019fea6a-b0c5-7eb1-94ab-e49b6c9cf515.jsonl` | 10 Aug: operator-manual requirement and generation | `ab0afd3cd04335416bcb4d180321967ae93b940c491406b83aa103fbfa63227b` |
+| C011 | `CX/2026/08/13/rollout-2026-08-13T11-42-23-019ff96d-b01a-7203-a688-a34678e6964e.jsonl` | 13 Aug: author radar knowledge questions | `b0b1fdf6963d9a15c82a0e00f5edb2a57548dd4bcf88692616d326e17c468956` |
+| C012 | `CX/2026/10/03/rollout-2026-10-03T14-37-35-019fcd24-ed9b-7590-917c-ddf583f7336a_01a100b2-6c7a-7911-a266-0fc2b0fe7015.jsonl` | 3 Oct continuation: timeout stage, missing-ground admission, S32G USB checks | `3cb66daeb1b8bee48769c9156c57714614c43e10bf29b41ace10f58c5e415fb6` |
+| C015 | `CX/2026/10/05/rollout-2026-10-05T09-15-17-019fcd24-ed9b-7590-917c-ddf583f7336a_01a109d8-11c2-7da0-8312-d8e115a69cfe.jsonl` | 5 Oct continuation: STM32 USB detection, driver boundary | `6c61286ee5d8ea0e85c0cf1610345b28902d2746a33b9562fe7320f0777cfabb` |
+
+**Additional artifact and verification IDs:**
+
+| ID | Exact artifact / verification | Facts established and limitation | SHA-256 / revision |
+|---|---|---|---|
+| M01 | `headunitlog_09-07-2026_21-38-28.txt` | Task 3 runtime integration log: repeated state 7; not evidence of Task 5 being built on this device. See technical reference §3.12. | `041eee970de9139641209febeea928ec6956fb4217a59a91c40a2c224ff5e49c` |
+| V01 | Two existing radar-integration standalone host suites, run on 2 December 2026; commands/environment in technical reference §6.4 | Algorithm and pipeline suites passed; synthetic host verification of the selected source, not a physical detector run. | `548e6293c85e716ac24a5380bfdd71dd37a9d56b` |
+
+**A01 — supplied precondition script:** `/home/pk_sdv/.codex/attachments/a448f3dc-c432-4b37-8a46-25be348243c1/pasted-text.txt`; SHA-256 `de0fa8b24a1ebd447e35b1a46c8cb1d2a6113dce11192058c21eaf4ff7acd01b`. C006 identifies it as the Python Anchor 1 startup reference supplied by the user. Its diagnostic sequence can be compared with the implementation; the supplier's organizational role and a firmware revision are not established. Credential material is deliberately omitted from this reference.
