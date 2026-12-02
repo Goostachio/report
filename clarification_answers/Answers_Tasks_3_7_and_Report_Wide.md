@@ -2,6 +2,8 @@
 
 **Evidence review:** 2 December 2026.
 
+**Standalone report source:** The [technical reference](Internship_Tasks_3_5_7_Technical_Reference.md) now includes the implementation walkthroughs, author-confirmed context, actual incident evidence and outcome ledger within one file. This file remains the separate question-answer index; it is not required to reconstruct missing implementation details.
+
 This file contains the question-specific answers, supporting evidence, source register, and remaining assumptions for the [technical reference](Internship_Tasks_3_5_7_Technical_Reference.md). The source-completion review adds Task 3/7 branch-specific transaction details and current B7 host-test results; answers remain separate from the technical narrative. References to numbered chapters and § sections below refer to that technical reference. Question IDs correspond to [task-specific questions](Questions_Tasks_3_5_7.md) and [report-wide questions](Report_Wide_Questions.md).
 
 - [Task 3 answers](#answers-to-task-3-questions)
