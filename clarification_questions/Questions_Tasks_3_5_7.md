@@ -1,8 +1,11 @@
+
 # Clarification questions — Tasks 3, 5 and 7
 
-**Primary source:** [SDV maintenance, Android dashboard and CPD reference](../Internship_Tasks_3_5_7_Technical_Reference.md). Section numbers refer to that document unless otherwise stated. **Report sections supported:** challenges; technologies; tasks/responsibilities; teamwork; results; lessons. Resolve the date-boundary conflict through **R-01** and the system milestone table through **R-02** in [Report-wide questions](Report_Wide_Questions.md).
+**Primary source:** [SDV maintenance, Android dashboard and CPD reference](Internship_Tasks_3_5_7_Technical_Reference.md). Section numbers refer to that document unless otherwise stated. **Report sections supported:** challenges; technologies; tasks/responsibilities; teamwork; results; lessons. Resolve the date-boundary conflict through **R-01** and the system milestone table through **R-02** in [Report-wide questions](Report_Wide_Questions.md).
 
-The reference distinguishes inherited functionality, implemented adaptations, inferred rationale and validation. It describes multiple branches rather than one combined release. The questions retain those distinctions. See [README.md](README.md) for priorities and the answer format.
+**Evidence review — 2 December 2026:** This device review covers [Task 3](Answers_Tasks_3_7_and_Report_Wide.md#answers-to-task-3-questions) and [Task 7](Answers_Tasks_3_7_and_Report_Wide.md#answers-to-task-7-questions) only. Task 3 uses `feature/adapt_emc_version` (`834b7fd9`); Task 7 uses `with_SecOC_turned_on` (`548e6293`). The author confirms that Task 5 was not performed on this device, so no Task 5 answers or APK/build validation are inferred from its local files. Original questions remain as the checklist; their gap statements must be read alongside the separate answers, which distinguish implementation, retained output, author confirmation, assumptions and unavailable evidence.
+
+The reference distinguishes inherited functionality, implemented adaptations, inferred rationale and validation. It describes multiple branches rather than one combined release. The questions retain those distinctions. Priority labels remain in the checklist; use the [evidence rules](Answers_Tasks_3_7_and_Report_Wide.md#review-scope-and-evidence-rules) when turning an answer into a report claim.
 
 ## Task 3 — Maintaining compatibility across the evolving SDV system
 
@@ -127,6 +130,8 @@ The reference distinguishes inherited functionality, implemented adaptations, in
 
 ## Task 5 — Independently buildable Android Qt dashboard
 
+**Outside this device review:** Task 5 was not performed here, as clarified by the author. These questions are retained for use with records from the device used for that work; this review supplies no Task 5 answers.
+
 **Already established:** the dashboard is an inherited Qt Widgets application adapted into a remote Android client. It does not package the whole vehicle-control backend. Host generators and Android libraries are different build products. APK build, signing, installation, network communication and working feature behavior are separate milestones.
 
 ### T5-01 [P0] What did the original platform-dependency problem permit, and what exactly did the author deliver?
@@ -238,7 +243,7 @@ The reference distinguishes inherited functionality, implemented adaptations, in
 
 ## Task 7 — UWB radar integration and child-presence processing
 
-**Already established:** this task integrates a classical C++ signal-processing detector, not Task 9's kick classifier. Default diagnostic mode does not authenticate the A2 stream; secured service mode is separate. Single-anchor/single-RX input does not measure seat location or infer biological age. November synthetic regression tests passed, but the recorded-reference fixtures were absent and real-cabin detection performance is unestablished.
+**Already established:** this task integrates a classical C++ signal-processing detector, not Task 9's kick classifier. Default diagnostic mode does not authenticate the A2 stream; secured service mode is separate. Single-anchor/single-RX input does not measure seat location or infer biological age. Historical synthetic tests are recorded, and the selected B7 algorithm/pipeline suites passed during the 2 December review; recorded-reference fixtures remain absent and real-cabin detection performance is unestablished.
 
 ### T7-01 [P0] What exact hardware and processing responsibility changed from the inherited CPD arrangement?
 
