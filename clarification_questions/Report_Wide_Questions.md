@@ -1,12 +1,16 @@
 # Report-wide clarification questions
 
+**Evidence review — 2 December 2026:** Relevant answers for R-01–R-24 are in [separate report-wide answers](Answers_Tasks_3_7_and_Report_Wide.md#relevant-report-wide-answers), with the [configuration ledger](Answers_Tasks_3_7_and_Report_Wide.md#configuration-and-outcome-ledger). The author's existing answers below are preserved and incorporated as author-confirmed context. The review follows the requested technical/skills focus and branch scope; commit dates are provenance, not a cutoff. Questions unsupported by the retained records remain explicitly unanswered.
+
+**Current review scope:** Tasks 3 and 7 only. The author confirms that Task 5 was not performed on this device; its implementation and APK/build results require separate evidence from the relevant device.
+
 ## Sources and existing facts
 
-Reviewed sources: [report outline](../Internship_report.docx), [evaluation](../Internship%20Evaluation.docx), and the four technical references linked from the [question index](README.md). Section numbers below refer to those references. The evaluation and report identify the author, university/program, student ID, host company, supervisor, position, working schedule and internship dates; those facts are already available.
+Historical source context: the report outline `Internship_report.docx`, evaluation `Internship Evaluation.docx`, and the task references were used when this checklist was prepared. The local technical drafting material is now contained in the [technical reference](Internship_Tasks_3_5_7_Technical_Reference.md) and [separate answers](Answers_Tasks_3_7_and_Report_Wide.md). References below to other task documents preserve their original context; those documents are not prerequisites for understanding the Task 3 and Task 7 implementations covered by this device review. Organization/identity facts previously supplied by the evaluation are historical context and were not independently re-established by this source review.
 
 The report requires: Declaration; Introduction; Overview of the Host Organization / Background; Motivation; Workplace Challenges and Problems Identified; Technologies, Instruments, Tools and Applications Utilized; Internship Tasks and Responsibilities; Organizational Communication and Teamwork; Result Achieved and Professional Skills Developed; and Lessons Learns and Personal Evaluation. Technical detail alone cannot supply the missing firsthand material for those sections.
 
-Use the priority and answer conventions in [README.md](README.md). Task-specific questions belong in the corresponding task file.
+Use the [evidence categories](Answers_Tasks_3_7_and_Report_Wide.md#review-scope-and-evidence-rules) to distinguish verified implementation, observed output, author confirmation and assumptions. Task-specific questions belong in the corresponding task file.
 
 ## Scope, chronology and evidence
 
