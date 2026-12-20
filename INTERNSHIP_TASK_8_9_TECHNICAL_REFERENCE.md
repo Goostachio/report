@@ -7,6 +7,8 @@
 **Authorship and timing:** the specified work was solely developed by **Đào Hồng Minh during the internship**. The assigned `APAC\TDI5HC` identity was used for upstream access because an intern project account was unavailable.  
 **Completion:** both tasks were completed and tested internally during the internship, and their results were confirmed.
 
+**Clarification companion, 7 December 2026:** [ANSWERS_TASKS_8_9.md](ANSWERS_TASKS_8_9.md) answers all 42 task-specific question groups and adds the report-writing guide, acquisition provenance and precise evaluator/counter definitions. Keep these two Markdown files together as the portable source bundle; no repository or chat access is needed for the supported report account. Where this reference abbreviates the exported ratio as “event recall,” read it as the labeled-kick coverage defined in §§7.5–7.9 and in answers T9-08/T9-09. The December review inspected files only and did not run the project.
+
 This is the self-contained source document for writing the task 8 and task 9 portions of the full internship report. It contains the problem, purpose, personal responsibilities, implementation, technical decisions, internally confirmed results, and interpretation. The full descriptions and extracted tables are included here; writing these task sections does not require reopening the codebase, commit history, model files, or evaluation exports. File names in the text and optional source register identify components and original artifacts, rather than substituting for their explanation.
 
 The author's confirmation establishes personal ownership, internship timing, completion, and internal testing. The technical descriptions and numerical tables preserve the implementation and experiment details. Engineering interpretations explain the results within their recorded conditions; proposed improvements are separated from the completed task scope. Saved experiment configurations can differ from the final builder defaults, and those differences are documented here.
@@ -54,6 +56,8 @@ Task 8 changes the working process from attentive, sequential cut-out handling t
 ### 1.2 How the existing report draft should guide the writing
 
 `Internship_report.docx` contains a developing report structure and writing notes rather than a completed technical account. Its central instruction is to explain the reasonable basis for decisions, the perspective at the time, and how subsequent problems were addressed. The following mapping keeps the final report focused.
+
+The version reviewed on 7 December additionally specifies a **20–25-page report covering nine tasks**, emphasizing theory/concepts and technical substance with high-level description rather than exhaustive implementation minutiae. This document remains the detailed reference. For the final task sections, use the concise prose and selection guide in `ANSWERS_TASKS_8_9.md`; the full file maps, hashes and edge cases need not be reproduced in the report body.
 
 | Existing report section | Material to use for tasks 8 and 9 |
 | --- | --- |
@@ -859,11 +863,11 @@ The current all-negative cache and zero precision/recall in `ft2` illustrate why
 
 ### 7.5 Offline whole-recording results
 
-The `testcase_details_*.csv` files describe 24 recording cases, 60,409 total sliding windows and **501 physical ground-truth kicks**. Dataset person fields are stored as `Daban`, `Dadan`, `amadeo`, and `xxx`; those identifiers are preserved literally rather than silently correcting their spelling or inferring distinct real people.
+The `testcase_details_*.csv` files describe 24 recording cases, 60,409 total sliding windows and **501 expected labeled kick intervals**, headed “Physical Kicks” in the exports. Dataset person fields are stored as `Daban`, `Dadan`, `amadeo`, and `xxx`; those identifiers are preserved literally rather than silently correcting their spelling or inferring distinct real people.
 
-The following recalls are **recomputed weighted event recalls**: total detected kicks divided by total expected physical kicks. They are not the mean of per-case percentages, and they are not the neural network's window-level recall.
+The following ratios are **recomputed weighted exported labeled-kick coverage**: total reported detected intervals divided by total expected intervals. The GUI credits an interval with at least one associated accepted positive window; it does not perform one-to-one timestamp matching here. These ratios are neither mean per-case percentages nor neural-network window recall. Their association assumption is explained in §7.9.
 
-| CSV run label | ML-evaluated windows | Physical kicks detected / expected | Weighted event recall | Exported “False Positive Windows” count |
+| CSV run label | ML-evaluated windows | Reported detected / expected intervals | Exported labeled-kick coverage | Exported “False Positive Windows” count |
 | --- | ---: | ---: | ---: | ---: |
 | `cnn-lstm` | 45,473 | 483 / 501 | 96.4072% | 33 |
 | `lstm-cnn` | 45,473 | 442 / 501 | 88.2236% | 44 |
@@ -878,13 +882,15 @@ The difficult recording `20260722T165435_TP_lowkick_F3_amadeo_xxx` contains 26 e
 
 For `20260722T165554_TP_Swipekick_F3_amadeo`, the corresponding counts are **29/32, 12/32, 31/32, and 32/32** for CNN→LSTM, LSTM→CNN, sandwich, and CNN-only. The results demonstrate scenario dependence. They do not establish that moving LSTM before CNN is always worse; only this set of historical runs is available.
 
-### 7.6 Export discrepancies that must stay visible
+### 7.6 Clarified false-positive and spurious counter definitions
 
 The CSV's classification confusion fields `TP`, `TN`, `FP`, `FN` describe ML-evaluated windows. They differ sharply from the separate column called “False Positive Windows.” For example, CNN→LSTM stores **15,521** in the summed ML `FP` field but **33** in that other field. The report must preserve the exported field name and not interchange the counts.
 
-All inspected per-case “Spurious Kick Events” columns sum to zero, but the user-summary CSVs contain nonzero spurious totals matching their other false-positive counter. The current exporter reads `stats.spurious_events` for the case column, while person aggregation adds `stats.false_positive_events` to its spurious total. Thus **zero per-case spurious values do not prove zero false triggers**. The quantitative appendix records the discrepancy. Correct interpretation requires reconciling those counters in a future evaluation export; that code was not changed for this draft.
+Static inspection on 7 December resolves these assignments. “False Positive Windows” counts a **final pipeline-positive window with no associated labeled-kick ID**. Raw ML `FP` instead counts a pre-postvalidation classifier-positive window with negative window GT, among windows that actually reached ML. The difference is therefore between processing stages and association rules, not simply between two names for one quantity.
 
-User-summary mean recall/event-rate columns also include TN cases with no expected kicks. They should not be interpreted as overall physical-kick recall. Summing detected/expected event counts, as done above, avoids that averaging trap, while retaining the limitations of the original event-matching implementation and configuration.
+The per-case `stats.spurious_events` field is separately initialized to zero and not populated by the metrics adapter. Person aggregation copies `stats.false_positive_events` into its spurious total. Consequently, the case zeros do not establish zero false triggers, and the person-summary spurious total is not an independent unique-event measurement. The existing nonzero final-positive-window counts can be reported with their proper unit. **Unique unmatched physical-event counts cannot be reconstructed from the aggregate CSVs alone.** No code was changed or model rerun to make this clarification.
+
+User-summary mean recall/event-rate columns also include TN cases with no expected kicks. They should not be interpreted as aggregate kick coverage. Summing detected/expected counts avoids that averaging trap, while retaining the evaluator assumptions below. Answers T9-07–T9-11 provide the full portable explanation and corrected counter table.
 
 ### 7.7 Completed internal comparison and runtime context
 
@@ -898,14 +904,14 @@ The shared runtime configuration retains the earlier `MK8.2.1_tn_incremental_202
 
 This subsection brings the experiment, results, and interpretation together so that the final report can describe task 9 directly from one place. The table uses the initial compact variants that substantiate the size/performance comparison. The later six-block hybrid is described separately with its own parameter count and data snapshot.
 
-| Solution | LSTM placement | Final validation accuracy | Detected physical kicks / 501 | Weighted event recall | Difference from pure CNN event recall | Total model parameters |
+| Solution | LSTM placement | Final recorded validation accuracy | Covered labeled intervals / 501 | Exported labeled-kick coverage | Difference from pure CNN coverage | Total model parameters |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Pure 2D CNN | No recurrent layer | 100.0000% | 493 | 98.4032% | Reference | 1,761,393 |
 | CNN→LSTM | After the convolutional feature extractor | 98.8687% | 483 | 96.4072% | −1.9960 percentage points | 381,441 |
 | LSTM→CNN | Before the convolutional feature extractor | 97.6671% | 442 | 88.2236% | −10.1796 percentage points | 208,545 |
 | CNN→LSTM→CNN | Between the initial and trailing CNN stages | 98.4962% | 488 | 97.4052% | −0.9980 percentage points | 297,537 |
 
-**Overall performance in the retained initial runs.** The pure CNN led the recorded validation accuracy and aggregate physical-kick recall, supporting the internally confirmed conclusion that it remained the better overall solution. The sandwich had the highest physical-event recall among the three initial hybrids, while CNN→LSTM had the highest validation accuracy among those hybrids. LSTM→CNN had the lowest aggregate event recall. The duration-related motivation was therefore not converted into a claim of a general hybrid detection advantage.
+**Overall performance in the retained initial runs.** The pure CNN led the recorded validation accuracy and exported labeled-kick coverage, supporting the internally confirmed conclusion that it remained the better overall solution. The sandwich had the highest coverage among the three initial hybrids, while CNN→LSTM had the highest validation accuracy among those hybrids. LSTM→CNN had the lowest aggregate coverage. The duration-related motivation was therefore not converted into a claim of a general hybrid detection advantage. These coverage values retain the association assumptions in §7.9.
 
 **Placement-sensitive failures.** On the 26-kick low-kick recording, pure CNN detected 20 kicks, CNN→LSTM 17, sandwich 17, and LSTM→CNN zero. On the 32-kick amadeo swipe-kick recording, the corresponding counts were 32, 29, 31, and 12. The different results make the insertion position relevant to the task rather than a cosmetic graph rearrangement. Temporal-first processing performed particularly poorly on those retained difficult examples. The data establishes that observed behavior; it does not by itself isolate a unique physiological or signal-processing cause.
 
@@ -922,6 +928,16 @@ This subsection brings the experiment, results, and interpretation together so t
 **Configuration context.** The event comparison covers the same 24 retained recording cases and 501 expected kicks, but the pure CNN evaluated 60,409 windows and each initial hybrid 45,473. The model architectures, pooling, split seeds, epoch counts, and pipeline conditions are documented here. These results support comparison of the tested solutions. They do not isolate LSTM placement as the only changed variable, and that qualification concerns interpretation of the experiment rather than the confirmed completion of the task.
 
 **Outcome for the internship report.** To investigate kicks shorter or longer than standard patterns, the author compared the existing 2D CNN with three placements of LSTM in a hybrid solution. The completed internal testing confirmed a reduction in model size for the compact hybrids, while overall performance remained better with the pure 2D CNN. The recorded results explain that conclusion through aggregate metrics, scenario differences and parameter counts. The study therefore answered a practical architecture question and documented its tradeoff, rather than establishing LSTM as a superior replacement.
+
+### 7.9 Evaluator association and sample-treatment clarification
+
+The GUI's CSV simulator finds runs of consecutive positive row labels, including runs touching file boundaries. For each window, the batch worker scans the inclusive numerical range from its starting to ending `Sequence_ID`, asks the simulator for a labeled kick ID, and keeps the first ID found. Accepted positive windows increment that ID's detection count. The reported detected total is the number of distinct IDs with at least one increment. Repeated detections can count for one interval, and one window receives at most one ID even if it spans more than one kick. This is coverage rather than one-to-one detection-event matching.
+
+The simulator lookup expects a **zero-based CSV row index**, but this worker supplies **Sequence_ID values**. Correct association therefore assumes compatible coordinates. Nonzero sequence origins, removed rows, resets or concatenated cuts can violate that assumption. Dataset-level verification of that equivalence is not retained, so the ratios describe the exported evaluator results rather than an independently verified physical event-recall measurement. This source-level concern does not establish that every historical count is wrong or change the author's confirmed internal-completion account.
+
+A further distinction is sample treatment. Training skips partial label patterns such as `[0,1]` or `[1,0]`; replay labels those windows negative. A response to part of a physical movement can therefore be a window-classification FP under replay's convention. That helps explain why raw window precision and interval coverage measure different things, without establishing a unique cause for all performance differences.
+
+The separate two-recording diagnostic uses timestamp-based matching with 200 ms pre/500 ms post tolerances and an accumulation/debounce scheme. Those rules must not be assigned to the GUI's 501-interval coverage table. The clarified definitions and report-safe captions are included in `ANSWERS_TASKS_8_9.md`, so a report writer does not need to inspect either evaluator.
 
 ## 8. Supporting analysis and calibration work
 
@@ -1062,9 +1078,9 @@ I added selective fine-tuning controls that treated CNN blocks and recurrent lay
 
 ### 10.3 Results and reflection narrative
 
-The internally confirmed conclusion was that the compared hybrid versions reduced model size, while the existing pure 2D CNN retained better overall performance. This answered the task's question about whether explicit temporal modeling offered a preferable solution for variation from standard kick patterns. In the retained initial runs, pure CNN recorded 100.0000% validation accuracy and detected 493 of 501 expected kicks. CNN→LSTM, LSTM→CNN and sandwich detected 483, 442 and 488 kicks respectively. The compact hybrids used approximately 78–88% fewer total parameters, making the result a concrete model-size/detection-performance tradeoff.
+The internally confirmed conclusion was that the compared hybrid versions reduced model size, while the existing pure 2D CNN retained better overall performance. This answered the task's question about whether explicit temporal modeling offered a preferable solution for variation from standard kick patterns. In the retained initial runs, pure CNN recorded 100.0000% final window-split validation accuracy and covered 493 of 501 expected labeled intervals under the recording evaluator. CNN→LSTM, LSTM→CNN and sandwich covered 483, 442 and 488 intervals respectively. This coverage requires an accepted positive window associated with an interval; it is not one-to-one timestamp matching, and it retains the coordinate assumption in §7.9. The compact hybrids used approximately 78–88% fewer total parameters, making the result a concrete model-size/detection-performance tradeoff.
 
-Changing the LSTM position affected difficult scenarios. In the 26-kick low-kick recording, pure CNN detected 20 kicks, CNN→LSTM and sandwich each detected 17, and LSTM→CNN detected none. Among the hybrids, the sandwich retained the highest aggregate event recall, while CNN→LSTM had the highest validation accuracy. These are scenario and aggregate observations; the saved tables do not provide a separate short/standard/long duration breakdown. The later six-block CNN→LSTM reached 99.9932% validation accuracy on its separate recorded configuration and is retained as an additional result.
+The placement variants differed on difficult scenarios. In the 26-interval low-kick recording, pure CNN covered 20 labeled intervals, CNN→LSTM and sandwich each covered 17, and LSTM→CNN covered none. Among the hybrids, the sandwich retained the highest aggregate labeled-kick coverage, while CNN→LSTM had the highest validation accuracy. These are observations of the tested configurations; other architecture and pipeline differences prevent attributing the change solely to LSTM placement. The saved tables do not provide a separate short/standard/long duration breakdown. The later six-block CNN→LSTM reached 99.9932% validation accuracy on its separate recorded configuration and is retained as an additional result.
 
 I interpreted window-level validation and recording-level event behavior separately. The preprocessing route fitted normalization before the random split, and overlapping windows from the same recording could occur in both sets. The compared pipelines also evaluated different numbers of windows. I therefore reported the tested solutions with their actual settings and scenario results instead of treating a high validation percentage as an unseen-driver reliability rate or attributing every difference solely to LSTM placement.
 
@@ -1266,7 +1282,7 @@ These counts cover the exported ML-evaluated windows. The derived metrics below 
 | 2spreadft | 15395 | 28301 | 9264 | 97 | 82.3567% | 62.4316% | 99.3739% | 76.6855% |
 | generated_filter | 15248 | 37930 | 6932 | 299 | 88.0299% | 68.7466% | 98.0768% | 80.8334% |
 
-For example, a high physical-event recall can coexist with poor window precision because event aggregation, temporal tolerance and postprocessing operate on repeated window outputs. Window-level and event-level figures should be presented together, with their different units.
+For example, high exported labeled-kick coverage can coexist with poor window precision because coverage needs only one accepted associated window per interval, whereas window precision assesses every evaluated positive classification. Postprocessing and association rules further separate the counters. The GUI coverage calculation has no timestamp tolerance; the diagnostic's separate tolerance rule is described in §7.9. Present window metrics and coverage together with their different units.
 
 ### 13.3 Complete per-recording detected-kick counts
 
@@ -1328,11 +1344,11 @@ Zero expected kicks denotes a negative recording, so a zero in “Detected Kicks
 | 20260722T165722_TP_sidekick_F3_amadeo | 0 | 0 | 0 | 0 | 0 | 0 |
 | 20260722T165850_TP_liftkick_F3_amadeo | 0 | 0 | 0 | 0 | 0 | 0 |
 
-The source column has been reproduced by name; its implementation uses a counter named `false_positive_events`, so its label should not be used to infer independence or one-to-one physical event semantics. The per-case “Spurious Kick Events” column is zero in every listed export. Person summaries disagree, as shown next.
+The source column has been reproduced by name. Its counter increments for each accepted final positive window without an associated labeled kick; it is not a unique-event count. The separately unpopulated per-case “Spurious Kick Events” field is zero in every listed export, while person summaries copy the final-positive-window count into a spurious heading. See §7.6 and answer T9-08 for the resolved interpretation; the numbers below are retained unchanged.
 
 ### 13.5 Per-person event counts and export-counter discrepancy
 
-| Run | Person field | Cases | Detected/expected | Weighted event recall | Case FP-heading sum | Case spurious sum | User-summary spurious |
+| Run | Person field | Cases | Detected/expected | Exported labeled-kick coverage | Case FP-heading sum | Case spurious sum | User-summary spurious |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | cnn-lstm | Daban | 11 | 256/262 | 97.7099% | 8 | 0 | 8 |
 | cnn-lstm | Dadan | 1 | 0/0 | N/A (no GT kicks) | 0 | 0 | 0 |
@@ -1543,7 +1559,8 @@ SHA-256 values optionally identify the files used for quantitative extraction. O
 | Ground truth / GT | Human-provided interval labels used as the reference; their accuracy still depends on annotation quality. |
 | TP/TN recording | Folder-level scenario type; a TP recording may contain background and many negative windows. |
 | Window classification | One model decision for a fixed 150-frame radar history. |
-| Physical event recall | Matched physical kicks divided by expected kicks under the evaluator's event-matching rules. |
+| Exported labeled-kick coverage | Labeled intervals associated with at least one accepted positive window, divided by expected intervals; the full-dataset GUI's ratio, subject to its row/Sequence_ID association assumption. |
+| Physical event recall | Matched physical kicks divided by expected kicks under an explicitly stated event-matching rule; do not assume the GUI coverage ratio implements one-to-one timestamp matching. |
 | Prefilter / gate | Rules deciding which input windows are eligible for inference or later processing. |
 | Attention | Learned time-step weighting in the hybrid model, not a manually labeled kick phase. |
 | Top-k summary | Mean of feature vectors at the k largest learned logit positions; k defaults to five. |

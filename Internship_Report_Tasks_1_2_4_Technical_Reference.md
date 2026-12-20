@@ -1,10 +1,12 @@
 # Internship technical reference: Tasks 1, 2, and 4
 
-Prepared for Đào Hồng Minh on 14 November 2026. This is a detailed evidence and writing reference for the full internship report, rather than a finished submission. It consolidates the relevant code, manuals, prototypes, and Git history so the technical account can be written from this document.
+Prepared for Đào Hồng Minh on 14 November 2026; reviewed and updated **7 December 2026**. This is a detailed evidence and writing reference for the full internship report, rather than a finished submission. It consolidates the relevant code, manuals, prototypes, and Git history so the technical account can be written from this document.
 
 **Standalone use:** all code-derived facts needed to explain the selected tasks are included in the body: purpose, original-system context, architecture, algorithms, data representations, configuration, execution flow, error handling, build/integration approach, development history, results, and limitations. Source paths are provenance, not instructions to retrieve missing explanations. Literal credentials and entire generated/vendor sources are unnecessary for writing the report and are not reproduced.
 
-**Navigation:** [report-section guide](#report-guide) · [Task 1](#task-1) · [Task 2](#task-2) · [Task 4](#task-4) · [results and claims](#results) · [engineering lessons](#lessons) · [all commits](#history) · [optional provenance](#source-index) · [coverage audit](#coverage-audit).
+**Navigation:** [report-section guide](#report-guide) · [Task 1](#task-1) · [Task 2](#task-2) · [Task 4](#task-4) · [results and claims](#results) · [engineering lessons](#lessons) · [all commits](#history) · [provenance labels](#source-index) · [coverage audit](#coverage-audit) · [current revision and recorded results](#current-revision).
+
+**Version reading rule:** in-period history and the 14 November baseline remain useful report material. Statements explicitly labeled historical must not be treated as current behavior. The version corrections in the task sections and the complete current implementation/validation account in Section 12 supersede the baseline where behavior changed. `Answers_Tasks_1_2_4.md` separately answers all 44 clarification questions with the relevant details embedded; neither document requires a code lookup.
 
 ## 1. Scope, evidence, and reporting boundaries
 
@@ -29,13 +31,14 @@ For Task 4, “standalone” means that the module executes timing-sensitive com
 ### 1.2 Snapshot and dates
 
 - Repository inspected: `Bosch_Internship_DaoHongMinh`.
-- Reviewed Git snapshot: `99a14e084de33103179c4c3f6fcfb76612e0d503` on `main`.
-- All **38 commits reachable through local Git refs** were inventoried and classified; relevant source changes, renames, and selected historical versions were inspected. This does not establish that every remote, deleted, or unpushed branch exists locally.
+- Original Git snapshot: `99a14e084de33103179c4c3f6fcfb76612e0d503` on `main`.
+- Current reviewed tracked snapshot: `517bda3402ebd4005e429b913ec12124d5030f5b`, with relevant present uncommitted documents, tests, and diagnostic records distinguished from committed source.
+- All **41 commits reachable through local Git refs** are inventoried in Section 9, including three added since the original 38-commit review. This does not establish that every remote, deleted, or unpushed branch exists locally.
 - Evaluation internship period: **2 April–28 August 2026**.
 - Last tracked firmware introduction within that period: `db60f75`, **7 August 2026**.
-- Later maintenance: `55b9956`, **20 September 2026**, and `99a14e0`, **14 November 2026**. These are included for a complete technical reference, but must be identified as post-internship follow-up in a report limited to the evaluation period.
+- Later maintenance includes `55b9956` (20 September), `99a14e0` (14 November), `e68565f` (23 November), and `0d9a010`/`517bda3` (25 November). The 23–27 November diagnostic records are also later evidence. None should be attributed to the April–August internship period without an independent in-period record.
 
-The working directory already contained uncommitted changes. Relevant examples were moved/added CAN instructions and requirements, the untracked K-Line v1.1 interface manual, the two internship DOCX files, a commented-out spool setting, and removed generated/cache/spool files. This draft uses useful current local documents but does not treat their presence as proof of a dated commit. No existing implementation files were changed while preparing the draft.
+The working directory already contained uncommitted changes, including generated/vendor/build outputs, moved instructions, diagnostic tools/tests/reports, and the internship/question documents. The K-Line manual that was untracked during the initial review is now tracked by the 23 November commit. This draft uses present documents but does not treat their presence as proof of in-period delivery. Only the technical-reference and separate answer Markdown documents were edited in the 7 December review.
 
 ### 1.3 Evidence vocabulary
 
@@ -49,6 +52,8 @@ The working directory already contained uncommitted changes. Relevant examples w
 | **Proposed / incomplete** | An extension point, TODO, skeleton, or missing validation; not a completed feature. |
 
 No vehicle, CAN adapter, ECU, or STM32 board was operated for this review. No firmware was flashed or rebuilt. Existing hardware tests were not rerun. Verification consisted of source/history inspection, document extraction, read-only parsing of the saved capture and ELF artifacts, and offline CRC/packet-format checks without opening a serial connection.
+
+The preceding preparation record includes earlier read-only artifact/format work. **On 7 December, no project code, test, simulator, native library, build, or hardware utility was run.** Only searches, document edits, and read-only examination of source/history/stored records were used. A newly present test is reported as defined coverage, not a verified pass.
 
 <a id="report-guide"></a>
 
@@ -89,7 +94,7 @@ flowchart LR
     K --> L[Vehicle diagnostic interface]
 ```
 
-This diagram shows conceptual relationships. The repository does not demonstrate one finished application integrating all three deliverables. In particular, the Task 2 CIR trigger uses its own Python security-unlock helper rather than directly importing the Task 1 C++ key-exchange package.
+This diagram shows the common engineering relationships. In the original baseline, the CIR trigger used an independent Python unlock helper rather than the native key-exchange package. Current source adds a concrete Task 1/Task 2 integration: a separate one-shot provisioning client calls the native library over the broker and saves the original bundle; the acquisition client reads that handoff and does not provision again. Task 4 remains a separate module. This is implemented integration, not proof that all three formed one physically validated application during the internship.
 
 ### 3.2 Technology map
 
@@ -253,7 +258,7 @@ from keyexchange import KeyExchange
 with KeyExchange(anchor_idx=anchor_id) as exchange:
     exchange.set_callbacks(send_uds_payload, receive_uds_payload)
     exchange.set_factory_private_key(factory_private_key_32_bytes)
-    exchange.set_secoc_key(block_aligned_secoc_material)
+    exchange.set_secoc_key(operational_bundle_96_bytes)
     exchange.set_iv(iv_16_bytes)
     exchange.start()
     while not exchange.is_complete and not exchange.is_failed:
@@ -263,7 +268,7 @@ with KeyExchange(anchor_idx=anchor_id) as exchange:
 
 This is an interface illustration, not a timed production loop. The caller must supply deadline/pacing behavior appropriate to its transport. The real orchestration code adds a monotonic deadline and sleeps between steps.
 
-The wrapper keeps strong references to the two `CFUNCTYPE` callback objects, preventing Python from garbage-collecting callbacks still used by native code. The send adapter copies native input to Python `bytes`; the receive adapter copies Python data into the provided native output buffer, capped to its capacity. A context manager and `close()` free the handle. Calling methods after closing raises a Python error.
+The wrapper keeps strong references to both `CFUNCTYPE` callback objects. Send copies native input to Python `bytes`; current receive copies only a complete payload that fits the native buffer and rejects oversize data. The old wrapper capped/truncated instead. Context management and `close()` free the handle, and use after closing raises an error.
 
 Library lookup accepts an explicit path, the `KEYEXCHANGE_DLL` environment variable, or candidate filenames in package/current directories. Windows dependency search includes the library directory, package directories, and an MSYS2 UCRT64 binary directory if present. The current package contains a Windows DLL, static archives, and an import library. Packaging logic recognizes Windows, Linux, and macOS filenames; that alone does not prove validated builds on all three platforms.
 
@@ -279,6 +284,7 @@ IDLE
   -> SECURITY_UNLOCK
   -> PUBLIC_KEY_EXCHANGE
   -> DELIVER_ENCRYPTED_KEY
+  -> FINAL_DEFAULT_SESSION  [added 25 November; numeric step 9]
   -> COMPLETE
 Any detected unrecoverable error -> FAILED
 ```
@@ -292,11 +298,12 @@ Each active step separates request sending from response polling using `mWaiting
 | Seed request | `27 65` | Positive SID `67`; extract seed after the first two bytes and generate an ECDSA signature. |
 | Security unlock | `27 66` + 64-byte signature | Positive SID `67`; generate the master's ephemeral ECDH key pair. |
 | Public-key exchange | `31 01 FB 40` + 64-byte master public key | Positive SID `71`, with at least 68 bytes total; take the anchor's 64-byte public key from offset 4. Derive the encryption key and encrypt SecOC material. |
-| Encrypted delivery | `31 01 FB 41` + ciphertext | Positive SID `71`; mark exchange complete. |
+| Encrypted delivery | `31 01 FB 41` + ciphertext | Current code requires matching `71 01 FB 41`, length 4 or 36; verify optional bundle hash, then finalize. Original code completed here. |
+| Final default session | `10 01` | Current code requires matching `50 01`, then marks COMPLETE. Added 25 November. |
 
 The native callbacks transfer **UDS payloads**, not raw CAN frames. Although the C typedefs are named `SendCanFunc` and `RecvCanFunc`, ISO-TP headers and CAN identifiers are handled by Python.
 
-The implemented positive-response helper primarily checks `response[0] == request_sid + 0x40`. It is not a complete validator of every echoed subfunction, routine identifier, or payload semantic. The response-size checks at seed/public-key extraction prevent particular short-payload failures, but stronger correlation would be an extension.
+The original positive-response helper primarily checked SID+40. **Current code instead matches the requested session/security subfunction or complete routine prefix**, requires default/extended-session responses of two or six bytes, a two-byte unlock acknowledgment, exactly 68 bytes for FB40, and four or 36 bytes for FB41. A 36-byte FB41 response must contain the expected SHA-256 of the original bundle. These strict checks were added 25 November and must not be claimed for the April implementation.
 
 ### 4.7 Cryptographic processing and representations
 
@@ -315,11 +322,9 @@ AES_key = digest[0:16]
 ciphertext = AES-128-CBC(AES_key, IV, SecOC_material), padding disabled
 ```
 
-The native service validates that SecOC material is nonempty and a multiple of 16 bytes, and that the IV is exactly 16 bytes. A 96-byte input therefore produces 96 bytes of ciphertext. The higher-level client's default IV is sixteen zero bytes. Describe these as compatibility/prototype choices visible in the code, not as a new cryptographic protocol designed or formally assessed by the intern.
+The original service accepted any nonempty multiple-of-16 material. Current `Start()` requires exactly a **32-byte signing scalar, 96-byte operational bundle, and 16-byte IV**, and encryption must produce exactly 96 bytes. The higher-level client's default IV is sixteen zero bytes. The IV is not sent in FB41; peer compatibility requires its configured value. These are protocol/profile choices, not a newly invented or formally assessed cryptographic protocol.
 
-**Material limitation:** `calculateSharedKey()` contains a simulation fallback. If ECDH fails, it hashes `effective_public_key || private_key`; if that hashing also fails, it returns fixed fallback bytes. This path is not a genuine ECDH shared secret. The service's nonempty-result check cannot distinguish it from valid derivation. Consequently, apparent state-machine completion alone is insufficient evidence that a real peer derived the same valid key. The report can describe an OpenSSL-based prototype and its intended successful path, but should not claim a production-hardened security implementation.
-
-Although comments describe that fallback as being for simulation, it is inside the ordinary derivation function; the reviewed implementation does not expose a separate simulation-mode switch that disables it for hardware use. The intended valid-key path and this permissive fallback therefore need to be discussed separately.
+**Historical limitation and implemented correction:** the original helper substituted SHA-256(public/private bytes), or fixed bytes, when ECDH failed; it was not separated by a hardware/simulation switch. Thus original state-machine completion did not prove genuine agreement. **`517bda3` removes that fallback:** current code requires the exact point/scalar sizes, validates the peer point through OpenSSL, and returns failure unless genuine ECDH yields 32 bytes. Independent simulated-peer test definitions decrypt and compare the delivered bundle. This is stronger implementation/test coverage, but physical in-period peer verification and production security qualification remain unestablished.
 
 ### 4.8 Python ISO-TP transport and hardware orchestration
 
@@ -351,15 +356,16 @@ The hardware-oriented `libtest/test.py` additionally runs periodic network manag
 | Mechanism | Actual behavior and implication |
 |---|---|
 | Native no-response counter | Default limit 200 polls. A configured limit of zero disables the limit. Failure occurs after the count exceeds the configured value. This measures polling iterations, not a fixed duration. |
-| UDS `7F <SID> 78` | Treated as response pending. Most paths pass this through the no-response accounting; public-key exchange has a special pending path that returns without incrementing that counter for that received response. |
+| UDS `7F <SID> 78` | Treated as response pending. The old public-key branch omitted poll counting for that response; current code includes it and an overall monotonic deadline. |
 | Security delay NRC `0x37` | Seed and unlock steps clear the waiting flag and defer resending that same step by 1000 ms using `steady_clock`. |
-| Callback failure | Negative send/receive result marks failure. The send core checks for a negative value, not an exact full-length return. |
+| Callback failure | Current send result must equal the full request length; negative/zero/partial acceptance fails. RX lengths outside 0..1024 fail. Python stores callback exceptions and raises them after the native call; oversize Python RX is rejected rather than truncated. These checks supersede the original permissive boundary. |
+| Current native deadline | Default 30 seconds, configured by `set_timeout_ms()`, starts in `Start()` and is checked before active steps. Callbacks still need bounded waits; the integrated adapter uses 50-ms RX slices and remaining-time clipping. |
 | Higher-level deadline | `AnchorKeyExchangeConfig` defaults to a 10-second overall deadline; `UdsConfig` has a 30-second transport timeout and 10-ms receive poll slices. The deadline is checked between native steps, so a blocking callback can overrun it. |
 | Diagnostic observability | Last request, last response, step, state, and error string are retained for identifying where setup failed. |
 
-The exact numeric API results are `OK=0`, `PENDING=1`, `COMPLETE=2`, `FAILED=-1`, `BAD_ARGUMENT=-2`, `NOT_CONFIGURED=-3`, and `CAN_CALLBACK_MISSING=-4`. These are tick/API results, distinct from run states `IDLE=0`, `RUNNING=1`, `COMPLETE=2`, `FAILED=3`. Detailed steps are numbered 0–8 in the order shown in Section 4.6. The Python wrapper raises `KeyExchangeError` for negative results; a caller should not expect a normal return of `TickResult.FAILED` after `step()` reports native failure.
+The exact API results are `OK=0`, `PENDING=1`, `COMPLETE=2`, `FAILED=-1`, `BAD_ARGUMENT=-2`, `NOT_CONFIGURED=-3`, `CAN_CALLBACK_MISSING=-4`. Run states are `IDLE=0`, `RUNNING=1`, `COMPLETE=2`, `FAILED=3`. Original steps0–8 retain their values; final-default is appended as9. Python raises `KeyExchangeError` for negative results rather than normally returning `TickResult.FAILED`.
 
-Configuration setters copy supplied byte material into the native service. They reject null/empty inputs, but the factory scalar's required 32-byte length is enforced by the signing helper when that step executes. `Start()` checks presence, SecOC block alignment, and IV length. The core uses a 1024-byte receive scratch buffer. Its callback contract is: negative receive result means failure, zero means no payload yet, and positive result is the number of complete UDS payload bytes supplied; the Python adapter caps copying to the provided capacity.
+Configuration setters copy supplied material and reject null/empty inputs. Current `Start()` enforces scalar32/bundle96/IV16 before beginning. The core uses a 1024-byte receive scratch buffer. Negative receive result means failure, zero means no payload yet, and a positive result is the complete UDS payload size; current wrapper rejects an oversize result instead of silently truncating. The earlier example clients retain their own outer timing behavior, while the current broker adapter supplies bounded callbacks and configures the native deadline explicitly.
 
 Variable-length output getters use a two-call contract: call with a null destination to obtain the required length, allocate that much storage, then call again to copy. A nonnull undersized destination receives at most its supplied capacity. This is how the wrapper retrieves encrypted material and last-request/last-response snapshots without exposing `std::vector` across the ABI. The last-error getter returns a native string pointer, converted by Python to text.
 
@@ -399,7 +405,7 @@ For a concrete segmentation explanation, a 64-byte ECDSA signature makes the unl
 
 The CMake project uses C++17, `find_package(OpenSSL REQUIRED)`, and a Python interpreter. It builds position-independent static logger and crypto targets, then links them into shared target `key_exchange_library`. It installs the native header and library. The Python project uses setuptools/wheel, requires Python 3.10 or later, and includes native DLL/SO/dylib patterns as package data. `pip install .` packages the wrapper and included assets; the shown setuptools configuration does not itself define a native CMake build step.
 
-The build minimum is CMake 3.16. The crypto source uses OpenSSL 3-style `EVP_PKEY_fromdata`/`OSSL_PARAM` interfaces even though CMake does not impose a numeric OpenSSL version. All targets flatten outputs into the build directory across build configurations. The native library's CMake project version is 1.0.0, the `keyexchange` Python wrapper version is 0.1.0, and the higher-level `anchor-keyexchange` package version is 0.2.0; these refer to different packaging layers.
+The build minimum is CMake 3.16. Crypto uses OpenSSL 3-style `EVP_PKEY_fromdata`/`OSSL_PARAM` interfaces even though CMake does not impose a numeric version. All targets flatten outputs across configurations. CMake project version remains 1.0.0; `keyexchange` changed from 0.1.0 to **0.2.0** on 25 November and now requires exported native protocol version **2**. The higher-level `anchor-keyexchange` package is separately 0.2.0. The wrapper exposes `library_path` and rejects an older/missing native version API.
 
 The build/package sequence represented by these files is:
 
@@ -418,8 +424,8 @@ Available evidence includes the Python conceptual exchange, design diagrams, tin
 
 Two reproducibility issues should not be hidden in the reference:
 
-- CMake registers `mock_keyexchange` and `mock_keyexchange_response_pending` tests against `test/mock_keyexchange_test.py`, but that file is absent in the reviewed tree. The existing test directory contains `test.py` instead. Test registration is not evidence those CTest cases passed.
-- The README and simple native example construct a 96-byte “factory private key blob” from a public key plus scalar, whereas `GenerateECDSASignature()` expects a 32-byte signing scalar. The high-level client uses 32 bytes. The example therefore needs alignment before it can be treated as a verified runnable test.
+- Historically CMake registered tests against absent `mock_keyexchange_test.py`. Current CTest instead registers existing `test_real_keyexchange.py` as `real_keyexchange_offline`, passes the intended DLL through `KEYEXCHANGE_DLL`, and includes an independent ECDSA/ECDH/AES peer plus failure-path tests. Source coverage is documented; no test was run in this review.
+- The old README/example incorrectly assembled a 96-byte factory blob. Current README/example uses a 32-byte scalar and 96-byte operational material. This is a later correction, not evidence the old example ever ran successfully.
 
 **Task 1 result supported by the repository:** a reusable Python-facing native prototype, an explicit diagnostic state machine, OpenSSL integration, transport callbacks, configuration/result APIs, and practical test orchestration. Exact setup-time savings, complete ECU compatibility, robust key custody, full ISO-TP conformance, and production security qualification remain unproven by this repository.
 
@@ -642,7 +648,7 @@ The receive interrupt drains hardware FIFO0 promptly rather than formatting ASCI
 
 Diagnostics expose channel-open/listen state, warning/error-passive/bus-off state, last nominal/data errors, TDC value, TX/RX error counters, RX ring current/high-water occupancy, queue occupancy/depth, hardware FIFO levels, aggregate RX/TX/error/overflow counts, binary CRC/format errors, USB busy/failure counts, and MCU uptime. A compact 64-byte status payload beginning with `STAT` and a version is queued about once per second; its full USB packet is 73 bytes.
 
-The minimal final Python frame transport only enqueues `TYPE_CAN_RX`. It does not expose the firmware's complete status/ACK/error stream to the generic broker clients. Thus the firmware has diagnostic capability beyond what that simplified data path surfaces.
+The frame API enqueues `TYPE_CAN_RX`. The original Python transport discarded status/error messages; current source decodes STAT and logs error descriptions/controller health in the COM owner. It still does not forward a complete typed status/ACK/error stream to generic TCP frame clients or positively acknowledge each CAN transmission. Firmware and owner diagnostics therefore provide more detail than the client's `send()` return alone.
 
 The exact `TYPE_STATUS` 64-byte payload layout is:
 
@@ -766,7 +772,7 @@ At the TCP layer, empty HELLO and OK packets are exactly `43 42 01 00 00` and `4
 
 New clients begin receiving after registration; the broker has no history replay or initial snapshot of previously received frames. A client's SEND operation is not immediately echoed as an RX frame by this final broker. Only received adapter traffic enters its receive broadcast. Closing the bus sends a best-effort USB CLOSE, stops the reader, and closes serial; client shutdown closes the socket and joins its reader. Automatic reconnect is not implemented, and some reader/writer exception paths exit quietly. A robust unattended application would need explicit connection-health/error propagation above this minimal interface.
 
-There is no application-level transmit acknowledgment in the minimal TCP SEND interface, and the frame-only serial object ignores firmware ACK/ERROR records. A successful Python socket write is therefore not proof that another CAN node received or acknowledged the transmitted frame. The direct configuration utility has a stronger command-response contract than the minimal live send path.
+There is no application-level transmit acknowledgment in the TCP SEND interface. Current serial code logs firmware ERROR/STATUS records, but successful CAN TX still has no positive firmware ACK. A Python socket write therefore does not prove another CAN node received/acknowledged the frame. Current clients expose connection health through `connected`, and acquisition reacts to disconnect; automatic reconnect remains absent. The direct configuration utility has a stronger correlated command-response contract than live frame sending.
 
 ### 5.11 Why configuration was separated from the broker
 
@@ -802,7 +808,7 @@ The final broker's disk spooling was removed in `113c438`. Its old file was not 
 
 ### 5.12 CIR control, logging, and viewing as a realistic adapter use case
 
-The CIR applications demonstrate why multiple processes and correct receive ownership mattered. They coordinate diagnostic unlock, radar configuration, periodic control messages, ISO-TP reassembly, logging, and visualization on the same network.
+The original CIR applications demonstrate why multiple processes and correct receive ownership mattered. **The table and Bosch/FE80 sequence below describe the historical anchor-8 path.** Current acquisition is a separate-key-file, authenticated A0/A5 application path for configurable anchor indices, default 1. Its complete current packet/security/start-stop behavior and recorded-versus-unvalidated distinction are embedded in Section 12. The old diagnostic code remains commented for reference, not active.
 
 | Traffic | Project configuration |
 |---|---|
@@ -846,10 +852,10 @@ After ISO-TP reassembly, the viewer expects this payload:
 | 1 | Encryption flags; viewer accepts `0x00` and skips encrypted data. |
 | 2 | Use-case bitmask. |
 | 3 | Status. |
-| 4–5 | Packet index, documented little-endian. |
-| 6–9 | Sensor timestamp, documented little-endian. |
+| 4–5 | Packet index: current verified parser uses big-endian; the old viewer comment said little-endian. |
+| 6–9 | Sensor timestamp: current verified parser uses big-endian; the old viewer comment said little-endian. |
 | 10 onward | `N` signed 16-bit real samples, followed by `N` signed 16-bit imaginary samples. |
-| Last 4 bytes | PDU MAC field, excluded from sample parsing. |
+| Last 4 bytes | Current profile: one truncated freshness byte plus three CMAC bytes. The passive viewer excludes them without authentication. |
 
 A full 64-tap example is `10 + 64×2 + 64×2 + 4 = 270` bytes. For each tap the viewer computes:
 
@@ -858,7 +864,7 @@ magnitude = sqrt(real² + imaginary²)
 phase = atan2(imaginary, real)
 ```
 
-It converts integer data to floating point before these calculations and retains up to 1000 received sample columns in a deque. NumPy reads the sample arrays with native `int16` in this implementation, which matches the current little-endian PC environment; explicit endian typing would be clearer for portable parsing. The code skips the trailing MAC rather than verifying it.
+It converts integer data to floating point before these calculations and retains up to 1000 columns. The old viewer used native `int16`; current code explicitly uses **`>i2` big-endian signed samples**, correcting that mismatch with the documented/current Gen3 profile. Passive viewer/logger do not authenticate the security trailer. Current trigger separately verifies freshness/CMAC and validates the 64-tap layout before declaring acquisition running.
 
 The plotting callback then subtracts **each frame column's mean across its taps** from its magnitude column before display. Therefore the displayed magnitude heatmap is a mean-centered spatial magnitude representation and can contain negative values; it is not the unmodified nonnegative magnitude array. Phase is displayed unchanged with a fixed `−π..π` color range. Magnitude color limits adapt to the current window. The animation requests updates every 100 ms, uses two shared-x-axis heatmaps, and disables cached animation-frame data.
 
@@ -901,29 +907,29 @@ This file demonstrates substantial stored reassembled payload data and provides 
 The final workflow documented in `test.md` and the local broker manual is:
 
 1. Install Python CAN, serial, ISO-TP, cryptography, NumPy, and plotting dependencies.
-2. Verify `STM_broker/setting.py`: default broker `127.0.0.1:29537`, serial `COM3`, line coding 115200.
+2. Verify settings: current broker `127.0.0.1:29537`, serial `COM6`, line coding 115200, CAN serial TX pacing 2 ms. COM3 was the earlier default.
 3. With the broker stopped, configure/save settings through the direct utility and read them back.
 4. Start `COM_owner.py` and keep it running.
-5. Start `cir_trigger.py` to establish prerequisites and own FlowControl.
+5. Run the independent `key_exchange.py` and wait for successful bundle save; then start `cir_trigger.py` with the matching key file. It owns FlowControl and sends authenticated A0/A5 rather than repeating provisioning or the old Bosch/FE80 setup.
 6. Start the logger and/or viewer as separate broker clients.
 7. Stop clients and trigger before the broker; stop the broker before reconfiguring.
 
 There is an import-layout mismatch: the direct utility imports `STM_broker.setting`, while broker/client files import sibling modules such as `setting`. From the repository root, `python -m STM_broker.runtime_configuration` is the natural direct-configuration form; the other scripts are typically launched from their own directory. The existing guide explicitly notes this distinction. The reference records it rather than claiming a polished unified launcher.
 
-The current untracked broker requirements pin `python-can 4.6.1`, `can-isotp 2.0.7`, `cryptography 44.0.1`, `numpy 1.26.4`, and `matplotlib 3.8.4`, plus GUI/capture packages. `pyserial` is directly imported by the transport but is not explicitly listed in that file. Matplotlib selects TkAgg, so Tk must be available. These are reproducibility details of the local environment, not a tested cross-platform release matrix.
+Current tracked requirements pin `python-can 4.6.1`, `can-isotp 2.0.7`, `cryptography 44.0.1`, `numpy 1.26.4`, `matplotlib 3.8.4`, GUI/capture packages, and **`pyserial 3.5`**. The earlier missing-pyserial observation is historical and has been corrected. TkAgg still needs Tk. These are environment/configuration facts, not a tested cross-platform release matrix.
 
 A consistent command layout from the repository root is recorded below. These are operational reference commands, not actions performed during this review; configuration and each running application use the separate terminal/process described above.
 
 ```powershell
-# Dependency file captures this repository's environment; pyserial is an additional direct dependency.
+# Dependency file captures this repository's environment, including pyserial.
 python -m pip install -r .\STM_broker\requirements.txt
-python -m pip install pyserial
 
 # One-shot direct configuration; no COM owner may be running.
 python -m STM_broker.runtime_configuration
 
 # Start in separate terminals, in this order:
 python .\STM_broker\COM_owner.py
+python .\STM_broker\key_exchange.py
 python .\STM_broker\cir_trigger.py
 python .\STM_broker\cir_raw_log.py
 python .\STM_broker\cir_spectrogram_viewer.py
@@ -963,9 +969,10 @@ Primary project: `firmware/STM32/KLINE_USBtoUART`.
 | `db60f75`, 7 August 2026 | Introduced the tracked STM32 product project, product modules, protocol/architecture/migration documents, integration instructions, and Python host example. This is the principal in-period Git evidence for Task 4. |
 | `55b9956`, 20 September 2026 | Added automatic K-Line/KWP cleanup when host ownership ends, silent reset APIs, and service-level diagnostic payload changes. Post-internship maintenance. |
 | `99a14e0`, 14 November 2026 | Added the 2-ms post-fast-init receive guard and detailed UART error capture/accessor logic, including HAL callback-order handling. Post-internship maintenance. |
-| Local `STM32G431_KLINE_Firmware_Interface_Manual_v1.1.md` | Detailed current integration/operation notes and reported vehicle/bench observations. Untracked at review time, and describes post-period changes; its test statements cannot automatically be dated to August. |
+| `e68565f`, 23 November 2026 | Firmware 0.1.2 timing patch, native regression definitions and isolated build helper; now tracks the interface manual. Post-internship source, with no new physical timing validation claimed by the manual. |
+| `STM32G431_KLINE_Firmware_Interface_Manual_v1.1.md` | Originally untracked; tracked on 23 November. Contains reported vehicle/bench observations and later timing documentation. Test dates/firmware pairings cannot automatically be assigned to August. |
 
-The firmware version macros remain `0.1.1` and protocol version remains `1` in the reviewed snapshot. The same visible version can therefore cover multiple source revisions. Use commit IDs as well as version numbers when describing a precise behavior.
+The original review found firmware `0.1.1`; current macros are **`0.1.2`**, while packet protocol remains **1**. Earlier 0.1.1 covered multiple source revisions. Use commit IDs/version boundaries to distinguish August, September cleanup, November guard, and 23 November timing behavior.
 
 ### 6.3 Hardware and transport arrangement
 
@@ -1028,7 +1035,7 @@ A contact on a connector does not establish supported protocol hardware or firmw
 
 The superloop calls transport processing, session processing, K-Line processing, KWP processing, CAN processing, and transport processing again. Processing transport both before and after services allows newly completed events/responses to move toward the host promptly.
 
-No RTOS is used in this application structure. Interrupts move bytes/frames or set completion/error state; the superloop advances longer operations. This limits blocking and makes responsibilities explicit, but no measurement here establishes hard real-time scheduling bounds.
+No RTOS is used. Host/packet/protocol operations advance in the superloop. Current driver initialization also starts a **1-MHz TIM2 compare timer**, whose IRQ advances physical fast-init/P4 actions independently of loop scheduling; UART IRQs capture RX arrival timestamps and TX completion. This supplements the earlier byte/flag-only interrupt description. No physical timing measurement here establishes hard real-time bounds under all loads.
 
 ### 6.5 Host transport buffering and common packet decoding
 
@@ -1124,20 +1131,20 @@ IDLE
   -> TX_WAIT_UART -> TX_INTERBYTE -> TX_WAIT_UART -> ... -> IDLE
 ```
 
-The RX guard state is a November addition; August firmware already suspended RX during fast-init pulses but lacked that final guard.
+The RX guard was added 14 November; August firmware suspended RX during pulses but lacked it. **In current 0.1.2 the two-ms guard sits inside the 25-ms high phase**, not after a full 50-ms low/high interval. TIM2 compare callbacks drive those phases. The original 14 November sequence below is historical where it refers to an extra post-pulse guard.
 
 Fast initialization proceeds as follows:
 
 1. Require the driver to be idle and low/high durations to be nonzero.
 2. Clear stale idle errors, suspend UART reception with `HAL_UART_AbortReceive()`, and clear stale bytes.
 3. Preload PB10 low and switch it from USART alternate function to GPIO output.
-4. Hold low for the requested duration, then high for the requested duration, using tick deadlines rather than a blocking delay.
+4. Hold low then high for the requested durations. Current0.1.2 uses hardware compare deadlines; the older implementation used main-loop tick checks. Neither design calls a long blocking delay for the pulse.
 5. Restore USART3 alternate function.
-6. In the November code, remain RX-suspended for a further **2 ms**, clear transition-generated UART status/RDR state, then rearm interrupt reception and latch completion.
+6. Current code restores AF around 48 ms and keeps RX suspended until about 50 ms; it clears transition UART state, rearms RX, and latches completion. Excessive phase/StartCommunication launch delay fails with TX_ERROR. The 14 November code instead added the guard after 50 ms; that schedule is superseded by 0.1.2.
 
 KWP open uses fixed 25-ms low and 25-ms high phases. Raw `KLINE_FAST_INIT` accepts its own durations. The driver manipulates the TX pin and avoids interpreting the intentional low pulse as a UART break/framing error.
 
-For data transmission, the driver copies up to 256 bytes to its own buffer, transmits one byte with `HAL_UART_Transmit_IT()`, and waits for the completion flag. After a byte physically finishes, it waits the configured interbyte delay before submitting the next byte. A zero delay submits the next byte when processing observes completion. Delay therefore describes the gap after TX completion, not a total byte interval independent of serial bit time.
+For data transmission, the driver copies up to 256 bytes. With nonzero delay it submits one byte, captures UART TX-complete time, and schedules the next byte through TIM2 compare after the configured gap. It no longer relies on the superloop to supply that gap. Explicit zero delay uses one whole-buffer UART interrupt transfer. Delay means the post-byte gap, not total byte interval. Abort/reset cancels the compare so pending bytes cannot launch after teardown.
 
 K-Line reception uses one-byte interrupt receive into a 512-byte ring. The superloop consumes bytes. Baud can be reconfigured while idle in the range 300–250000; the default is 10400. Reconfiguration aborts/reinitializes USART and clears stale receive/error state. Abort restores the UART pin mode, aborts transfers, clears transaction state and ring data, and resumes reception.
 
@@ -1147,7 +1154,8 @@ The service adds transaction semantics above the driver:
 
 ```text
 IDLE -> FAST_INIT -> IDLE
-IDLE -> TX -> WAIT_ECHO (if required) -> WAIT_RESPONSE (if required) -> IDLE
+IDLE -> WAIT_BUS (current profiled KWP, if P3 requires) -> TX
+     -> WAIT_ECHO (if required) -> WAIT_RESPONSE (if required) -> IDLE
 ```
 
 It accepts a TX buffer, interbyte delay, echo timeout, response timeout, maximum response length, and echo mode. It copies the TX bytes, tracks how much echo has arrived, gathers a bounded response, and invokes a stored completion callback.
@@ -1162,9 +1170,9 @@ Echo modes are:
 
 Echo is recognized during TX, echo wait, and response wait so a final echoed byte arriving just after the UART TX completion is still handled correctly. If echo remains after the final transmitted byte, the service starts the echo deadline. It starts the **response deadline after TX and required echo processing**, not when the request first arrived over USB.
 
-A write-only operation sets response limit to zero and completes after successful TX/echo. A transceive operation finishes when its maximum response length is reached or its fixed response deadline expires. At deadline, any nonempty response is returned as raw-transaction OK; zero bytes yields TIMEOUT. It does not currently infer the expected KWP response length and finish as soon as a valid shorter frame arrives.
+A write-only operation sets response limit to zero and completes after TX/echo. **Raw KLINE_TRANSCEIVE and KWP echo mode 0** retain capacity/window completion: at deadline a nonempty response can return raw OK, and zero bytes yields TIMEOUT. **Current KWP echo modes 1/2 instead use a length-aware internal policy:** total=`response[3]+5`, early frame completion, exact checksum boundary, P1 maximum 20 ms, and P3 minimum bus quiet 55 ms before a subsequent request. Arrival-time comparisons include one character time because RX timestamps mark byte completion. None of these internal policy fields changes protocol-v1 request layouts.
 
-This explains the local manual's reported 500–600-ms transaction duration with a 500-ms response timeout: a short ECU response can arrive earlier, yet the service waits for the fixed bound unless its maximum length is reached. The KWP layer subsequently checks its checksum. This is an implemented completion policy, not necessarily slow USB or a slow ECU.
+The original capacity/window policy explains the manual's roughly 500–600-ms transactions: a short valid reply could still wait for the configured window. Current KWP modes 1/2 remove that artificial wait while retaining P4 and P3. The manual estimates 110–135 ms for one 13-byte request/response scenario versus roughly 573 ms before, but explicitly labels this calculated, not a measured vehicle speedup. Raw compatibility behavior remains available.
 
 Maximum raw TX and RX sizes are 256 bytes each. Overflow beyond the requested response bound can finish with RX_OVERFLOW. Active driver errors are consumed and translated to a completion result; idle-line errors are ignored by the service so stale noise does not permanently occupy it.
 
@@ -1361,17 +1369,17 @@ Buffer sizes, maximum payloads, UART assignments, timeouts, and capability flags
 
 The code is modular but still has prototype limits: partial transport writes and overflow reporting need stronger end-to-end recovery; parser errors are not fully reported; the host skeleton does not consume completion events; concurrent asynchronous commands require careful state/context handling; and broader vehicle/protocol coverage is not established. No evidence here demonstrates full hardware-in-loop regression, automotive qualification, or a completed multi-platform SDK.
 
-The device has one K-Line transaction state and one stored raw-command completion context. Host ownership allows a transport to issue commands, but it is not a queue for parallel physical transactions. A production host should allow discovery/keepalive processing while serializing operations that use K-Line/KWP, waiting for final completion before starting another. In particular, overwriting a single completion context with overlapping raw commands is not a supported concurrency model.
+The device has one K-Line transaction state/context and is not a parallel transaction queue. Current code rejects new raw operations as BUSY **before** replacing an active context; the regression definition checks sequence 41 remains correlated after rejecting 42. Host discovery/keepalive can continue while it serializes physical transactions and waits for completion. P3 waiting is an accepted internal state, canceled by teardown; it does not queue additional KWP operations.
 
 The transport writes a packet into a ring byte by byte and reports whether the entire encoding was queued. If space runs out partway through, a prefix may already have been placed in the ring; callers frequently discard the Boolean send result. Thus the current design has bounded storage and an overflow counter, but not an atomic whole-packet enqueue/retry contract. This is the concrete meaning of the remaining transport-overflow limitation.
 
 ### 6.20 Worked session, wire examples, and timing budget
 
-The following complete workflow is an explanatory integration sequence, assembled from the implemented API and the manual-reported vehicle example. It is not a new hardware test:
+The following workflow and encoded vectors were assembled for the **14 November 0.1.1 baseline** and are not a hardware transcript. Command/event grammar stays compatible in current 0.1.2, but current hello version payload is `01 00 01 02`, and optimized KWP completion can arrive earlier. Version-dependent CRC/example bytes below remain explicitly historical.
 
 | Stage | Host action and expected interpretation |
 |---|---|
-| Discover | Send DEVICE_HELLO and GET_CAPABILITIES. Current hello payload is `01 00 01 01`; capability payload is `1F 00 00 00` for bits 0–4. |
+| Discover | Baseline hello payload `01 00 01 01`; current 0.1.2 payload `01 00 01 02`. Capability payload remains `1F 00 00 00`. |
 | Claim | Send SESSION_CLAIM; require OK. Begin periodic keepalive before allowing long waits or human input. |
 | Configure physical link | If needed, set K-Line baud with KLINE_CONFIGURE while idle; 10400 is already the default. |
 | Open KWP | Send the 17-byte open payload below with a chosen sequence. Require the immediate ACCEPTED, then wait for `0x9101` with the same sequence. Only final OK establishes successful local open. |
@@ -1402,7 +1410,7 @@ Decoded header + CRC:
 COBS-encoded wire packet:
 04 01 01 01 02 01 01 01 01 01 03 2C 67 00
 
-Current HELLO response decoded header + version payload + CRC:
+Baseline 0.1.1 HELLO response decoded header + version payload + CRC:
 01 02 01 00 01 00 00 00 04 00 01 00 01 01 F8 67
 
 Same response encoded on the wire:
@@ -1411,7 +1419,7 @@ Same response encoded on the wire:
 
 These examples were calculated and round-tripped through the included Python packet implementation without creating a serial client. They preserve the byte order, version interpretation, CRC coverage, zero-byte encoding, and packet delimiter needed for a report figure or technical appendix.
 
-An approximate successful-open timing budget can also be derived without mistaking it for a measurement. At 10400 baud with 8-N-1, a byte occupies ten bit periods, about 0.962 ms. A five-byte start frame including checksum needs approximately `5×0.962 + 4×5 = 24.8 ms` with four 5-ms gaps. Add 50 ms of fast init, the current 2-ms guard, and a 500-ms response window if max RX is not reached: approximately **577 ms**, plus superloop/HAL/host scheduling and any extra echo wait. The guard is a later addition; August's equivalent calculation lacks those 2 ms. This explains the manual's approximate half-second transaction behavior using concrete mechanisms rather than attributing it generically to USB delay.
+For the historical 14 November schedule, 10400/8-N-1 gives about 0.962 ms per byte; five TX bytes plus four 5-ms gaps give 24.8 ms. Adding 50-ms fast init, an extra two-ms guard, and the old 500-ms response window gives approximately **577 ms** before other delays. This is a historical calculation. Current 0.1.2 folds the guard into high and completes compatible KWP frames by length, so that fixed-window calculation must not be presented as its current expected transaction time.
 
 ### 6.21 Exact initialization and interrupt-routing responsibilities
 
@@ -1471,7 +1479,7 @@ Current source additionally supports the September teardown fix and November gua
 |---|---|
 | “I bypassed the security mechanism.” | “I automated the required security setup so feature tests did not have to reproduce it manually.” |
 | “I implemented all of SecOC.” | “I prototyped the diagnostic security-access and key-provisioning workflow used before feature testing.” |
-| “The library is production-secure.” | “The library integrates OpenSSL-backed cryptography in a development prototype; simulation fallback and test-material handling remain limitations.” |
+| “The library is production-secure.” | “The development prototype integrates OpenSSL. The old fallback was removed in later hardening; plaintext/test-material handling and missing production qualification remain limitations.” |
 | “The STM32 replaces Vector.” | “The STM32 provides an additional CAN/CAN FD path for selected development and capture workflows.” |
 | “The binary protocol is 43% faster.” | “For an example 64-byte extended-ID frame, the binary representation is 79 bytes versus 139 ASCII bytes; actual throughput was not measured here.” |
 | “120,000 frames proves no data loss.” | “The commit reports a 120k-frame test; a separate artifact contains 100,247 complete payload records. Neither supplies independent loss ground truth.” |
@@ -1485,7 +1493,7 @@ Current source additionally supports the September teardown fix and November gua
 
 ### 7.4 Stored firmware build artifacts: additional quantitative reference
 
-Read-only inspection of the two existing little-endian ELF32/ARM files gives the following allocated-section sizes. This is **artifact-inspected** evidence, not a fresh build, runtime measurement, or proof that every current source line matches a stored image.
+The **14 November read-only inspection** of then-existing ELF32/ARM files gave the following sizes. These are historical artifact observations. Current generated outputs contain user changes and were not remeasured/rebuilt for this review; the table is not a current source-to-image match, runtime measurement, or proof a 0.1.2 image was flashed.
 
 | Property, bytes | Task 2 `CANFD.elf` | Task 4 `KLINE_USBtoUART.elf` |
 |---|---:|---:|
@@ -1573,7 +1581,7 @@ It does not establish who reviewed each design, what was said in a meeting, spri
 
 ## 9. Complete local commit inventory and scope classification
 
-Dates below follow the Git author-date calendar as reported by the local history. Descriptions explain relevance rather than reproducing every informal commit subject. Hashes identify the original records. The table accounts for all 38 locally reachable commits, including unrelated work and later maintenance.
+Dates follow the local Git author-date calendar. Descriptions explain relevance rather than reproducing every informal subject. The table now accounts for all **41** locally reachable commits, including unrelated work and later maintenance; the original 38 rows are retained and three later rows added.
 
 | # | Commit | Date | Scope and meaning for this draft |
 |---:|---|---|---|
@@ -1615,37 +1623,40 @@ Dates below follow the Git author-date calendar as reported by the local history
 | 36 | `db60f75` | 7 Aug 2026 | Tasks 2 and 4: tracked STM32 firmware projects and adjusted bus factories/imports. Vendor/generated files and build outputs are included in the large file count. |
 | 37 | `55b9956` | 20 Sep 2026 | Task 4 post-period: silent cleanup of stale ownership/KWP/K-Line state and related service diagnostics. |
 | 38 | `99a14e0` | 14 Nov 2026 | Task 4 post-period: fast-init RX guard, raw UART error capture/accessor, and associated generated/build updates. |
+| 39 | `e68565f` | 23 Nov 2026 | Task 4 post-period: firmware 0.1.2, TIM2 physical timing, RX timestamps, length-aware KWP completion, P1/P3 policies, cancellation/context checks, and native regression/build helpers. |
+| 40 | `0d9a010` | 25 Nov 2026 | Tasks 1/2 post-period: separate broker provisioning/key handoff, operational security/control helpers, pacing/status/connection behavior, and capture changes. Present A0/A5 implementation and untracked diagnostics are distinguished from legacy physical records. |
+| 41 | `517bda3` | 25 Nov 2026 | Task 1 post-period: strict response/material checks, genuine ECDH failure behavior, versioned native wrapper, deadlines/callback errors, final default session, corrected examples, and independent-peer tests. |
 
 Author labels vary between personal, fixed-term, and external-work identities. They do not by themselves prove separate contributors or the organizational acceptance status of a change. The user's task context and evaluation establish the intended internship attribution; the code documents implementation content.
 
 <a id="source-index"></a>
 
-## 10. Source index for provenance
+## 10. Provenance labels — explanations already embedded
 
-This index is for traceability. The technical substance needed for report writing has already been extracted above; following these links is not required to reconstruct the narrative.
+This index records component/document names only. The explanations are embedded in this reference, including current revisions and results in Section 12. It contains no requirement to retrieve technical content from a code link.
 
 | Source group | Local sources | What this draft extracted |
 |---|---|---|
-| Evaluation and report guidance | [Internship Evaluation.docx](Internship%20Evaluation.docx), [Internship_report.docx](Internship_report.docx) | Selected task descriptions, internship period, report structure, decision/rationale emphasis. |
-| Task 1 native state/API | [service implementation](Key_Exchange_lib/lib/src/KeyExchange_Service.cpp), [service header](Key_Exchange_lib/lib/src/KeyExchange_Service.hpp), [C header](Key_Exchange_lib/lib/include/KeyExchange_Interface.h), [C exports](Key_Exchange_lib/lib/src/KeyExchange_Interface.cpp) | States, UDS payloads, callbacks, timeout behavior, lifecycle, diagnostics. |
-| Task 1 cryptography | [EC/hash helpers](Key_Exchange_lib/lib/third_party/cryptography/cryptography.cpp), [AES helper](Key_Exchange_lib/lib/third_party/cryptography/AES128.cpp) | Key sizes/representations, signatures, derivation, CBC behavior, simulation fallback. |
-| Task 1 Python and packaging | [native wrapper](Key_Exchange_lib/lib/src/keyexchange/_native.py), [CMake](Key_Exchange_lib/lib/CMakeLists.txt), [package configuration](Key_Exchange_lib/lib/pyproject.toml), [README](Key_Exchange_lib/lib/README.md), [example](Key_Exchange_lib/lib/test/test.py) | Loading/binding/lifetime, build targets, packaging, example/test discrepancies. |
-| Task 1 automation | [anchor client](libtest/libtestlib/src/anchor_keyexchange/client.py), [hardware test script](libtest/test.py), [client README](libtest/libtestlib/README.md) | JSON config, IDs, custom ISO-TP, key generation/output, wakeup, deadlines. |
+| Evaluation and report guidance | Internship Evaluation.docx (`Internship%20Evaluation.docx`), Internship_report.docx (`Internship_report.docx`) | Selected task descriptions, internship period, report structure, decision/rationale emphasis. |
+| Task 1 native state/API | service implementation (`Key_Exchange_lib/lib/src/KeyExchange_Service.cpp`), service header (`Key_Exchange_lib/lib/src/KeyExchange_Service.hpp`), C header (`Key_Exchange_lib/lib/include/KeyExchange_Interface.h`), C exports (`Key_Exchange_lib/lib/src/KeyExchange_Interface.cpp`) | States, UDS payloads, callbacks, timeout behavior, lifecycle, diagnostics. |
+| Task 1 cryptography | EC/hash helpers (`Key_Exchange_lib/lib/third_party/cryptography/cryptography.cpp`), AES helper (`Key_Exchange_lib/lib/third_party/cryptography/AES128.cpp`) | Key sizes/representations, signatures, derivation, CBC behavior, simulation fallback. |
+| Task 1 Python and packaging | native wrapper (`Key_Exchange_lib/lib/src/keyexchange/_native.py`), CMake (`Key_Exchange_lib/lib/CMakeLists.txt`), package configuration (`Key_Exchange_lib/lib/pyproject.toml`), README (`Key_Exchange_lib/lib/README.md`), example (`Key_Exchange_lib/lib/test/test.py`) | Loading/binding/lifetime, build targets, packaging, example/test discrepancies. |
+| Task 1 automation | anchor client (`libtest/libtestlib/src/anchor_keyexchange/client.py`), hardware test script (`libtest/test.py`), client README (`libtest/libtestlib/README.md`) | JSON config, IDs, custom ISO-TP, key generation/output, wakeup, deadlines. |
 | Task 1 models | `SDV_diagrams/*.puml`, `Key_Exchange_lib/diagram/*.puml`, historical initial Python test | Original dependency model, extraction rationale, evolution from sketches to actual API. |
-| Task 2 firmware | [main firmware](firmware/STM32/CANFD/Core/Src/main.c), [CubeMX project](firmware/STM32/CANFD/CANFD.ioc), [USB callbacks](firmware/STM32/CANFD/USB_Device/App/usbd_cdc_if.c), [linker script](firmware/STM32/CANFD/STM32G431C8UX_FLASH.ld) | Binary protocol, buffers, active/pending settings, Flash persistence, timing/pins, status, linker caveat. |
-| Task 2 firmware manual | [July DOCX manual](STM32_CAN_FD_Over_Serial_Manual.docx) | Firmware V1.3 reference, clocks/pins, boot-pin policy, binary/legacy distinction, extension guidance. |
-| Task 2 final host path | [COM owner](STM_broker/COM_owner.py), [serial bus](STM_broker/stm32_binary_can_bus.py), [TCP client](STM_broker/create_can_bus_stm.py), [direct configuration](STM_broker/runtime_configuration.py), [settings](STM_broker/setting.py) | Ownership, framing, threading/queues, metadata, ACK limits, configuration process. |
-| Task 2 applications | [trigger](STM_broker/cir_trigger.py), [logger](STM_broker/cir_raw_log.py), [viewer](STM_broker/cir_spectrogram_viewer.py), [counter](STM_broker/counted_frames.py) | Diagnostic preconditions, FlowControl ownership, periodic messages, CIR structure, CSV, magnitude/phase. |
-| Task 2 variants | `STM32/*.py`, [hub](hub/cir_capture_hub_binary.py), [hub bus factory](hub/create_can_bus.py), [current STM32 factory](STM32/create_can_bus.py) | SLCAN/JSON/direct/hub alternatives and current Vector-factory caveat. |
-| Task 2 capture and handoff | [saved capture](hub/_cir_capture_payloads.cirbin), [running instructions](test.md), [local broker manual](STM_broker/STM32_CAN_FD_Over_Serial_User_Developer_Manual.md), [local requirements](STM_broker/requirements.txt) | Artifact count, sequence reset, reproduction steps, environment/import limitations. |
+| Task 2 firmware | main firmware (`firmware/STM32/CANFD/Core/Src/main.c`), CubeMX project (`firmware/STM32/CANFD/CANFD.ioc`), USB callbacks (`firmware/STM32/CANFD/USB_Device/App/usbd_cdc_if.c`), linker script (`firmware/STM32/CANFD/STM32G431C8UX_FLASH.ld`) | Binary protocol, buffers, active/pending settings, Flash persistence, timing/pins, status, linker caveat. |
+| Task 2 firmware manual | July DOCX manual (`STM32_CAN_FD_Over_Serial_Manual.docx`) | Firmware V1.3 reference, clocks/pins, boot-pin policy, binary/legacy distinction, extension guidance. |
+| Task 2 final host path | COM owner (`STM_broker/COM_owner.py`), serial bus (`STM_broker/stm32_binary_can_bus.py`), TCP client (`STM_broker/create_can_bus_stm.py`), direct configuration (`STM_broker/runtime_configuration.py`), settings (`STM_broker/setting.py`) | Ownership, framing, threading/queues, metadata, ACK limits, configuration process. |
+| Task 2 applications | trigger (`STM_broker/cir_trigger.py`), logger (`STM_broker/cir_raw_log.py`), viewer (`STM_broker/cir_spectrogram_viewer.py`), counter (`STM_broker/counted_frames.py`) | Diagnostic preconditions, FlowControl ownership, periodic messages, CIR structure, CSV, magnitude/phase. |
+| Task 2 variants | `STM32/*.py`, hub (`hub/cir_capture_hub_binary.py`), hub bus factory (`hub/create_can_bus.py`), current STM32 factory (`STM32/create_can_bus.py`) | SLCAN/JSON/direct/hub alternatives and current Vector-factory caveat. |
+| Task 2 capture and handoff | saved capture (`hub/_cir_capture_payloads.cirbin`), running instructions (`test.md`), local broker manual (`docs/STM32_CAN_FD_Over_Serial_User_Developer_Manual.md`), local requirements (`STM_broker/requirements.txt`) | Artifact count, sequence reset, reproduction steps, environment/import limitations. |
 | Task 4 packet and ownership | `firmware/STM32/KLINE_USBtoUART/Core/Src/product/{packet_codec,cobs,crc16_ccitt,transport_manager,command_dispatcher,session_manager,event_manager}.c` | Shared USB/UART framing, validation, command routing, ownership, asynchronous events. |
-| Task 4 physical and protocol | [K-Line driver](firmware/STM32/KLINE_USBtoUART/Core/Src/product/kline_driver.c), [transaction service](firmware/STM32/KLINE_USBtoUART/Core/Src/product/kline_service.c), [KWP service](firmware/STM32/KLINE_USBtoUART/Core/Src/product/kwp_service.c) | Timing states, echo/deadlines, checksum/session logic, later error/cleanup behavior. |
+| Task 4 physical and protocol | K-Line driver (`firmware/STM32/KLINE_USBtoUART/Core/Src/product/kline_driver.c`), transaction service (`firmware/STM32/KLINE_USBtoUART/Core/Src/product/kline_service.c`), KWP service (`firmware/STM32/KLINE_USBtoUART/Core/Src/product/kwp_service.c`) | Timing states, echo/deadlines, checksum/session logic, later error/cleanup behavior. |
 | Task 4 configuration/extensions | `Core/Inc/product/{product_config,product_types,command_ids}.h` and `Core/Src/product/{device_service,can_driver,can_service,product_app,ring_buffer,timebase}.c` under the K-Line project | Sizes, status/command IDs, capabilities, CAN scope, superloop and cleanup hooks. |
-| Task 4 design and migration | [architecture](firmware/STM32/KLINE_USBtoUART/docs/ARCHITECTURE.md), [protocol](firmware/STM32/KLINE_USBtoUART/docs/PROTOCOL.md), [migration](firmware/STM32/KLINE_USBtoUART/docs/MIGRATION_FROM_JETSON_SDK.md), [integration](firmware/STM32/KLINE_USBtoUART/integration/STM32CUBEIDE_INTEGRATION.md) | Layer responsibilities, SDK mapping, generated-code integration, proposed bring-up checks. |
-| Task 4 host/manual | [Python skeleton](firmware/STM32/KLINE_USBtoUART/examples/python/obd_module_client.py), [local v1.1 manual](firmware/STM32/KLINE_USBtoUART/STM32G431_KLINE_Firmware_Interface_Manual_v1.1.md), developer/user manual skeletons | Host event gap, later reported tests, vehicle payload scope, intended handoff and incomplete product documentation. |
-| Shared embedded build and stored images | Both STM32 projects' `Debug/*/subdir.mk`, `Debug/makefile`, linker scripts, and stored [CANFD ELF](firmware/STM32/CANFD/Debug/CANFD.elf) / [K-Line ELF](firmware/STM32/KLINE_USBtoUART/Debug/KLINE_USBtoUART.elf) | Target/ABI/compiler/linker settings, relocation caveat, read-only image section sizes, and distinction from runtime profiling. |
-| Task 4 exact UART flag values and callback routing | [HAL UART header](firmware/STM32/KLINE_USBtoUART/Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h), [product callback router](firmware/STM32/KLINE_USBtoUART/Core/Src/product/product_hal_callbacks.c) | Raw diagnostic bit values and the instance-filtered path from interrupts to host/K-Line services. |
-| Entire chronology | Local Git history, all 38 reachable commits; relevant historical `git show` and diffs | Dates, progression, duplicate/moved experiments, correction commits, and post-period distinction. |
+| Task 4 design and migration | architecture (`firmware/STM32/KLINE_USBtoUART/docs/ARCHITECTURE.md`), protocol (`firmware/STM32/KLINE_USBtoUART/docs/PROTOCOL.md`), migration (`firmware/STM32/KLINE_USBtoUART/docs/MIGRATION_FROM_JETSON_SDK.md`), integration (`firmware/STM32/KLINE_USBtoUART/integration/STM32CUBEIDE_INTEGRATION.md`) | Layer responsibilities, SDK mapping, generated-code integration, proposed bring-up checks. |
+| Task 4 host/manual | Python skeleton (`firmware/STM32/KLINE_USBtoUART/examples/python/obd_module_client.py`), local v1.1 manual (`firmware/STM32/KLINE_USBtoUART/STM32G431_KLINE_Firmware_Interface_Manual_v1.1.md`), developer/user manual skeletons | Host event gap, later reported tests, vehicle payload scope, intended handoff and incomplete product documentation. |
+| Shared embedded build and stored images | Both STM32 projects' `Debug/*/subdir.mk`, `Debug/makefile`, linker scripts, and stored CANFD ELF (`firmware/STM32/CANFD/Debug/CANFD.elf`) / K-Line ELF (`firmware/STM32/KLINE_USBtoUART/Debug/KLINE_USBtoUART.elf`) | Target/ABI/compiler/linker settings, relocation caveat, read-only image section sizes, and distinction from runtime profiling. |
+| Task 4 exact UART flag values and callback routing | HAL UART header (`firmware/STM32/KLINE_USBtoUART/Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h`), product callback router (`firmware/STM32/KLINE_USBtoUART/Core/Src/product/product_hal_callbacks.c`) | Raw diagnostic bit values and the instance-filtered path from interrupts to host/K-Line services. |
+| Entire chronology | Local Git history, all 41 reachable commits; relevant historical versions/diffs | Dates, progression, duplicate/moved experiments, corrections, and post-period distinction. |
 
 Some source groups use compact brace notation to list several files; those entries are descriptive paths, not shell commands. The current local manuals/requirements are part of this reviewed working snapshot even where Git does not yet track them.
 
@@ -1676,7 +1687,8 @@ The document was checked by topic rather than only by file count. Each row below
 | Exact later fixes and why they mattered | Sections 6.15–6.16 separate ownership teardown/callback state from the RX guard/HAL error-ordering issue and retain their post-internship dates. |
 | Build configuration and quantitative artifacts | Section 3.5, Section 4.11, Section 5.14, and Section 7.4 distinguish build settings, stored captures/images, and actual measurements. |
 | What can be claimed as a result | Sections 7.1 and 7.3 identify supported deliverables, measured/countable artifacts, reported observations, and unsupported generalizations. |
-| Development progression and what changed in every local commit | Section 9 accounts for all 38 commits, including out-of-scope work, moves/corrections, generated files, and later maintenance. |
+| Development progression and what changed in every local commit | Section 9 accounts for all 41 commits, including out-of-scope work, moves/corrections, generated files, and later maintenance. |
+| All added clarification questions and newer source differences | Section 12 embeds current changes/results. The separate answer document explicitly addresses all 44 IDs, without replacing answers by code pointers. |
 | Lessons and concrete technical decisions | Section 8 ties modularity, ownership, buffering, recovery, versioning, documentation, and debugging to specific implementation examples. |
 
 ### 11.2 Preparation and offline verification
@@ -1685,15 +1697,227 @@ The draft was prepared by extracting paragraph/table content from the two intern
 
 The Task 2 packet examples were generated using the actual pure packing/CRC functions extracted from the configuration utility. Task 4 request/response examples were encoded and decoded through the included Python packet implementation, with type/sequence/command/status/payload preserved. Both CRC helpers returned `0x29B1` for `123456789`. These are offline serialization checks only: no `DeviceClient`/serial object was constructed, no MCU was programmed, and no bus/vehicle action occurred.
 
-Document validation also checks internal navigation, optional local-source links, balanced code blocks, and one inventory row per locally reachable commit. No external literature was needed to establish these repository-specific facts, and no external sources are being substituted for missing project evidence.
+Document validation checks internal navigation, balanced code blocks, one inventory row per locally reachable commit, and all 44 answer IDs. Code hyperlinks were replaced with provenance labels, so copying either Markdown file away from the repository does not remove any required technical explanation. The 7 December review used no builds or project-code execution. External-source claims inside local manuals remain labeled documented rather than silently treated as inspected external implementation.
 
 ### 11.3 Boundaries that remain unknown rather than requiring code retrieval
 
 For the final internship report, the technical sections can be written from this draft without revisiting the code. The facts that remain unavailable are organizational/personal or validation records outside the repository: exact staff feedback, meeting/demo dates, measured time savings, license/cost numbers, full hardware test matrices, precise vehicle/hardware revisions, and acceptance/sign-off. Omit those claims or add them from actual records; the missing facts should not be filled with invented details.
 
-Unavailable vehicle light-calibration bytes, a missing referenced C++ utility, and absent CTest source are also recorded as missing evidence, with their implications already explained. They are not deferred extraction tasks. The report can accurately describe the implemented generic interfaces and the identified gaps from this document alone. Optional provenance links can become unavailable if this Markdown file is copied elsewhere without affecting its technical explanations, diagrams, parameter tables, examples, results, or commit account.
+Unavailable vehicle light-calibration bytes and a missing referenced C++ utility remain genuine missing evidence. The earlier absent CTest example is now historical: current CMake registers existing independent-peer tests. These distinctions are explained here rather than deferred as future extraction. Both documents retain their technical explanations, diagrams, parameter tables, examples, results, and commit account when copied away from the repository.
 
 The clearest overall contribution is the construction of reusable development interfaces around difficult prerequisites. Task 1 makes security initialization callable from a test, Task 2 makes a shared physical CAN connection available to multiple tools, and Task 4 makes low-level diagnostics available through a consistent module API. Each result is strongest when presented with its actual implementation boundary, the reason for that boundary, and the evidence available for it.
 
+<a id="current-revision"></a>
 
+## 12. Current revision and recorded results — 7 December 2026
 
+### 12.1 Version reconciliation and evidence boundary
+
+This section embeds the implementation details and newly available records that answer the December question file. It supersedes older baseline behavior where the table below identifies a change. Source/test definitions were read; **no project code, tests, builds, simulators, or hardware tools were executed** for this update.
+
+| Topic | Original/baseline behavior | Current inspected behavior / evidence |
+|---|---|---|
+| Native ECDH | Substituted hash/fixed bytes on failure. | Strict point/scalar validation; failed derivation returns failure. Added 25 November. |
+| Native material/correlation | Any aligned bundle, SID-focused checks, incomplete send check. | Scalar32/bundle96/IV16; exact prefix/length/send checks and optional installed-bundle hash. |
+| Completion | Ended at FB41. | Final `10 01`/`50 01` before COMPLETE; zero seed skips signature unlock. |
+| Wrapper | Old binary could be loaded; callback exceptions inadequately contained. | Native protocol version 2 required, actual binary path exposed, callback exception/oversize propagated. |
+| Provisioning/acquisition integration | Separate examples; CIR independently used Bosch unlock/FE80. | One-shot broker provisioning writes original bundle; acquisition reads it and sends authenticated A0/A5. |
+| Radar receive interpretation | Passive native-endian samples, four-byte trailer skipped. | Big-endian samples; trigger verifies freshness/CMAC; passive consumers still do not authenticate. |
+| Serial TX/health | Frame-only and unpaced; status/errors not surfaced. | Owner uses 2-ms serialized TX spacing, logs status/errors; client connection state exposed. |
+| K-Line completion/timing | Capacity/window waits and superloop-dependent byte gaps; extra guard after 50 ms. | Firmware0.1.2: length-aware KWP modes1/2, TIM2-driven gaps, RX timestamps, P1/P3 guards; RX guard inside high. |
+| Validation | June artifact/July scale statement and manual observations. | Later CAN diagnostic failures and legacy authenticated CIR runs are available; current A0/A5 physical validation remains unestablished. |
+
+The 23 November real-key manual contains two time layers: early chapters prescribe corrections based on an external Gen3 source inspection; its current-implementation chapter describes the separate-client design. Some prescribed fixes are now implemented and some earlier described acquisition paths are commented out. This reference resolves the differences against the current host/native code. It does not claim to have inspected the external Gen3 repository or the unavailable Tasks3/5/7 report.
+
+### 12.2 Task 1 current native state, validation, and failure behavior
+
+The current service retains C++17/OpenSSL, opaque C handles, and byte-oriented callbacks. `KeyExchange_GetProtocolVersion()` identifies the corrected native contract as version2; the Python0.2.0 wrapper binds/checks it before creating a handle. A missing/old version causes a rebuild-required error instead of silently using an old installed library. `library_path` reports which native file was selected. These checks identify an interface contract, not independently prove that an arbitrary DLL was built from a named commit.
+
+The successful current sequence is default session → extended session → request InCar1 seed → optional signed unlock → FB40 → FB41 → final default session → COMPLETE. The original detailed-step integers0–8 remain stable; FINAL_DEFAULT_SESSION is appended as9 rather than renumbering COMPLETE7/FAILED8.
+
+| Check | Current rule and failure meaning |
+|---|---|
+| Configuration | Start requires factory signing scalar exactly32 bytes, original operational bundle exactly96, IV exactly16. Wrong size fails before transport begins. |
+| Session response | SID50 plus the exact requested session byte; total length2 or6. |
+| Seed | `67 65` plus a nonempty seed. If every seed byte is zero, generate the ephemeral pair and skip `27 66`, treating the level as already unlocked. |
+| Signature unlock | `27 66` plus raw64-byte ECDSA signature; acknowledgment exactly `67 66`. |
+| FB40 | Exact `71 01 FB 40` prefix and exactly64 public-key bytes, total68. |
+| ECDH | Exact public64/private32; restore uncompressed04 for OpenSSL; call public-point check; require genuine32-byte derived output. No simulation substitute remains. |
+| Wrapping | SHA256(secret) truncated to16; AES128-CBC with configured IV, no padding; output must be96 bytes. |
+| FB41 | Exact prefix `71 01 FB 41`; total4 or36. Optional32-byte tail must equal SHA256(original96-byte bundle), compared using constant-time comparison. A four-byte acknowledgment has no peer hash proof. |
+| Finalization | Send `10 01` and wait for correlated `50 01`; only then set COMPLETE. |
+| Send callback | Returned count must equal full UDS request length. Zero/partial/negative result fails. |
+| Receive callback | Native length must lie in0..1024. Python rejects oversize responses and exceptions; it does not silently truncate. |
+| Negative UDS | Matched three-byte NRC78 is pending; NRC37 delays security retry1000 ms. Other negative replies fail with step/SID/NRC diagnostics. |
+
+The native timeout defaults to30,000 ms and is configured with `set_timeout_ms()`. Start sets a `steady_clock` deadline; each active step checks it. The no-response limit still defaults200 polls and zero disables it. Current FB40 pending handling also uses that accounting, fixing the old exception. The integrated runner disables the poll limit and applies one monotonic30-second default budget. A deadline checked between callbacks is not sufficient if arbitrary callers supply indefinitely blocking callbacks; the new adapter bounds them.
+
+The Python callback wrapper retains callable references. It catches exceptions, stores the original exception, returns -1 to native code, and raises `KeyExchangeError("Transport callback failed: ...")` afterward. This gives a defined path across ctypes rather than allowing an ignored callback exception to look like valid bytes.
+
+The independent offline peer definition is technically stronger than a mock that only returns successful SIDs. It constructs a separate P-256 private key, verifies ECDSA against the test signing public key, consumes the native public point, derives its own wrapping key, decrypts FB41, and compares the exact plaintext bundle. Cases also inject pending/zero seed, wrong session/security/routine prefix, public-point length63/65, invalid point, wrong install hash, material lengths, partial send, callback failure, monotonic deadline, and one-second NRC37 retry. Current CTest registers this existing pytest source with an explicit native DLL environment. **These are source-defined checks, not tests run by this review or an in-period hardware success rate.**
+
+### 12.3 Provisioning client, bounded ISO-TP, and key-file lifecycle
+
+The one-shot broker client is separate from acquisition. It creates its own broker connection, a 100-ms NM worker, and normal11-bit diagnostic ISO-TP with TX`700+n`, RX`720+n`, FD enabled, outgoing data length8, padding55, block size15, and STmin0. BRS is opt-in. It waits300 ms for wakeup before native exchange and uses the existing `can-isotp` implementation instead of the original hand-written sender that ignored peer separation/block-size details.
+
+Its CLI takes anchor0–14 (default1), key-file path, optional signing-key file, IV hex, fixed bundle file, explicit native path, timeout(default30 s, allowed positive up to3600), and BRS flag. Input lengths are checked before use. Existing in-car test credentials/IV supply the default; their literal bytes are not needed for the report and are not reproduced.
+
+`DiagnosticTransport` serializes transactions with an RLock. Receive waits are50 ms clipped by remaining overall time; send timeout is at most1 second, also clipped. A stopping transport or oversized response raises instead of returning a success-like value. The exchange adapter configures the native timeout, disables poll-count exhaustion, starts, prints step changes, and uses1-ms stop-aware waits. It returns the original bundle only after success. Cleanup stops NM, stops started ISO-TP, and closes only that client subscription; the shared COM owner remains running.
+
+The handoff file is sibling `keys.txt` independent of working directory:
+
+```text
+# Operational keys: six AES-128 keys in provisioning order
+anchor_id=1
+trip_counter=0
+bundle=<192 hex digits representing the original 96 bytes>
+```
+
+The loader requires exactly those three entries, rejects duplicate/unknown/missing fields, validates anchor0–14, exact bundle96, and trip0..FFFFFF, and can require a matching anchor. It does not accept the encrypted96-byte FB41 ciphertext as equivalent operational material merely because its size matches: the producer must preserve the original input.
+
+Save writes a temporary file in the same directory, flushes/fsyncs it, and replaces the destination; failed exchange does not replace the prior completed bundle. The one-shot client also prints plaintext material. Acquisition calls `reserve_trip()` before connecting: load matching keys, fail if trip exhausted, increment trip, save, then use that fixed trip for the run. A new exchange writes a new bundle with trip0. Key files are ignored by Git; plaintext storage/printing is still development handling, not an encrypted keystore. Atomic replacement does not provide multi-process reservation locking. One freshness-master trigger should run at a time, and acquisition must stop before replacing the installed bundle.
+
+The six16-byte slots, now explicit in host code, are:
+
+| Bytes | Key | Current role |
+|---|---|---|
+| 0–15 | UWB encryption | Reserved for configured UWB encrypted traffic; current verified radar profile is unencrypted. |
+| 16–31 | UWB M2A MAC | UWB SysCtrl tag and A0/A5 master-command authentication. |
+| 32–47 | UWB A2M MAC | Anchor UWB logical-channel MAC material. |
+| 48–63 | BLE encryption | BLE logical-channel encryption material where enabled. |
+| 64–79 | BLE M2A MAC | BLE SysCtrl tag. |
+| 80–95 | BLE A2M MAC | Current received A1/A2/A6 authentication, matching the documented logical BLE channel. |
+
+The later manual attributes this ordering/channel configuration to external firmware inspection. Current host code implements it; that does not by itself establish the exact flashed external firmware or the original April interpretation of every bundle slot.
+
+### 12.4 Current freshness, SysCtrl, TimeSync, and authenticated radar control
+
+Current settings select anchor1/COM6, localhost29537, serial line coding115200, and serial CAN TX interval0.002 s. Addressing derives diagnostic701/721, CIR FC401/RX421, and target mask bit1. Old anchor8 values708/728/408/428 remain historical comparisons. Security level65/66 is not a synonym for node index, and Bosch61/62 is not interchangeable with InCar1 provisioning.
+
+Full freshness is eight bytes:
+
+```text
+trip:u24_be | reset:u24_be | ((message_count << 1) | (reset & 1)):u16_be
+trip/reset range: 1..FFFFFF; message count range: 1..7FFF
+```
+
+The wire security envelope is `raw || freshness[-1] || CMAC3`. CMAC3 is the first three AES-CMAC bytes over `counter_id || raw || full_freshness8`. Master broadcast counter ID is4F; received application counter ID is`80|anchor`. A SecurityContext holds current and previous reset epochs and TX/RX counters under one RLock. Receive reconstruction retains/advances the high count portion once on low-seven-bit rollover; it does not brute-force candidates. At least128 missing messages can make reconstruction ambiguous. A constant-time tag comparison precedes updating the stored count, so rejected/replayed data cannot advance state.
+
+Trip is reserved once per trigger run; reset begins1. SysCtrl sends the first current reset, then increments reset about once per second, retaining the preceding receive epoch and resetting the master transmit count. SysCtrl fields remain trip bytes9–11 and reset12–14 in a 64-byte frame on ID350. The input `03 05 || trip3 || reset3` now has two different tags: BLE M2A at15–17 and UWB M2A at28–30. The old cloned-zero-key tag and incrementing-trip-every-second behavior are historical, not current.
+
+TimeSync on ID50 now sends two **eight-byte, unauthenticated** frames in this configured profile: SYNC10 carries elapsed whole seconds; FUP18 carries subsecond nanoseconds. The sender uses monotonic elapsed time and a modulo16 sequence, with nominal10-ms gap then990-ms wait. The old modulo17/low32 nanoseconds/twelve-byte CMAC FUP is no longer the active profile. This is source-configured compatibility; it is not a claim that every vehicle's TimeSync is unauthenticated.
+
+The preserved radar parameter record is19 bytes: prefix`00 0A 00 09`, then `(rf_port << (2*anchor)).to_bytes(4,big)`, then suffix`0D 01 01 00 40 02 E4 00 1A 00 01`. RF port allows0/1/2, default1; node index0–14. The code identifies use case1 as CPD and permits0/1, report config1/3. Meanings of every preserved radio byte are not established here and must not be invented.
+
+Current acquisition sends standard CAN-FD ID170 with already-built single-frame ISO-TP PCI:
+
+| Item | Start | Stop |
+|---|---|---|
+| Raw PDU ID/encryption | A0,00 | A5,00 |
+| Body | type02, target mask:u16_be, request_id:u8, use_case:u8, report_config:u8, parameters19 | type02, mask:u16_be, request_id:u8, use_case:u8 |
+| Authentication | UWB M2A key, counter ID4F, shared full freshness | Same contract with next master count. |
+| Raw+security PDU length |31 bytes |11 bytes |
+| Single-frame prefix |00, PDU length |00, PDU length |
+| Padded CAN data length |48, padding CC |16, padding CC |
+| Required ACK | Authenticated A1 | Authenticated A6 |
+
+A1/A6 raw acknowledgment is five bytes: PDU ID, zero encryption flag, request ID, use case, response code. The receiver validates envelope/freshness first. Control accepts only matching request/use-case and response code0 within three seconds; unrelated ACKs do not extend the deadline. After A1, the trigger additionally waits up to three seconds for authenticated A2 with the requested use-case bit. An acknowledgment alone is not reported as active streaming.
+
+The startup order is validate/reserve keys before connection → dispatcher/NM →100-ms wake interval → CIR ISO-TP → TimeSync/SysCtrl/receiver → initial SysCtrl readiness(max1.5 s) →100-ms settling →A0 →A1 →validA2 →running. Worker exceptions/disconnect set failure. On exit or startup failure after attempting A0, the trigger attempts A5 while NM, SysCtrl, routing, and reception remain active, then requires A6. It subsequently sets stop, joins workers, stops started ISO-TP, and closes the client. A stop failure is reported; it does not mask an already-propagating primary error. No new verified-stream TCP service/port29538 is present.
+
+### 12.5 CIR layout and passive-versus-verified consumers
+
+The authenticated A2 raw body is266 bytes for64 taps: PDU/encryption/use-case/status, packet index:u16_be, timestamp:u32_be, real64×int16_be, imaginary64×int16_be. Its security trailer makes the received reassembled PDU270 bytes. Current verified parser requires that exact profile. It reports use-case mask, status, packet index, timestamp ticks, real, and imaginary arrays. Encrypted application profiles are rejected rather than silently decoded as plaintext.
+
+The trigger verifies A1/A2/A6 through one shared receive freshness stream using BLE A2M material. Logger/viewer use independent broker subscriptions and passive ISO-TP callbacks, never FlowControl; they do not need/load the operational key file. Logger retains complete received payloads in the original CSV interface. Viewer uses explicit big-endian sample arrays, computes magnitude and phase, mean-centers magnitude per frame across taps, and plots up to1000 columns every100 ms. Its legacy header comments mentioning little-endian do not override the executed parser expressions.
+
+Passive plots are therefore unauthenticated visualizations even when the trigger has independently accepted authenticated records. Their x axis is frame index, not resampled sensor time. Neither raw plotting nor an intact packet count demonstrates no sensor gaps/duplicates or calibrated signal quality. No STFT is implemented in this viewer, and no connection to the separate Qorvo labeling/ML work is established by this repository.
+
+### 12.6 Current adapter pacing, status, and diagnostic tooling
+
+The minimal binary USB/TCP frame formats in Section 5 remain unchanged. Current serial transport enforces pacing **at the actual write boundary**, under one lock shared by all broker client senders. It waits until the next permitted CAN TX time, allocates the rolling packet sequence inside that lock, writes, and records the next slot from monotonic time. Non-CAN controls do not reset the gap. Stop interrupts a waiting sender. Invalid negative/nonfinite intervals fail before opening serial. The default broker interval is2 ms; the transport constructor can be configured separately.
+
+This addresses finite FDCAN TX-FIFO submission pressure: fast CF/control producers can otherwise fill the peripheral queue even when individual producers appear paced. It is not an application-level delivery acknowledgment or a measured throughput guarantee. Firmware rejects full FIFO with error04; successful submission still emits no positive per-frame ACK.
+
+Current owner logs ERROR packet sequence/code/description and decodes STAT health: open/listen, warning/passive/bus-off, nominal/data last errors, TEC/REC, free FIFO slots, received count, and HAL-queued TX count. Error names map0 no-error,1 stuff,2 form,3 ACK,4 bit1,5 bit0,6 CRC,7 no-change. Unhealthy status is logged as warning. Clients expose connection-state on reader exit; the trigger reacts, but no automatic reconnect/replay is implemented.
+
+Connection-state here describes TCP, not a full hardware heartbeat. A serial-reader exception can terminate its loop while the broker still has open TCP clients. A connected socket or successful SEND cannot by itself prove live serial reception, healthy CAN, or peer acknowledgment.
+
+Direct configuration supports a read-only option that queries settings without applying/saving. Its ordinary configured path still applies/saves the dictionary. Separate diagnostic tooling checks register-derived clocks/timing/pinmux/mode, internal loopback, single-node symptoms, exact two-node delivery, and transceiver feedback where compatible diagnostic firmware exists. Temporary diagnostic configuration refuses Flash save and attempts restoration even on failure. Optional GPIO/register probe functions in archived helpers are not guaranteed commands in the known-working production HEX; tool availability and physical adapter capabilities must not be conflated.
+
+Source-defined regression examples include an unpaced12-frame burst with a modeled three-slot FIFO accepting3/rejecting9, paced submission preserving the burst, concurrent senders preserving sequence/order/gaps, invalid intervals, and cancellation during a wait. Those expected assertions are not new physical performance results or test passes recorded by this review.
+
+### 12.7 Task 4 firmware 0.1.2: physical timing, response boundaries, and compatibility
+
+Commit `e68565f`, 23 November, changes the firmware patch version to2, keeps protocol version1, and preserves command IDs, payload layouts, statuses, event IDs, and correlation. Current hello payload is `01 00 01 02`; capability mask remains1F. A host must continue to distinguish ACCEPTED from final event success even though compatible responses can now complete much sooner.
+
+**Hardware timebase:** driver initialization configures TIM2 as a 32-bit 1-MHz free-running counter. It derives the timer clock from APB1, doubles it when the APB prescaler requires, and fails initialization unless the result is at least1 MHz and evenly divisible by1 MHz. Channel1 is internal output compare, with no output pin. Scheduling disables the prior compare, writes CCR1/callback, clears status, enables the interrupt, and generates a compare event if the deadline passed during setup. The IRQ cancels the one-shot before invoking its callback. Cancel clears the interrupt/callback under saved/restored PRIMASK.
+
+**Physical TX:** nonzero interbyte delay sends one USART3 byte, then the UART TC callback records microsecond completion, advances the index, and arms TIM2 for `complete + delay_ms*1000`. The compare callback launches the next byte. This keeps configured P4 spacing independent of superloop progress. Explicit zero delay submits the entire buffer once. Abort/reset/error cancels compare and transfers before state cleanup, preventing a pending byte from launching afterward.
+
+**Fast init:** the nominal low/high durations remain25/25 ms. Compare timing raises TX at25 ms, restores PB10 AF around48 ms, holds RX suspended through a full2-ms transition guard, then clears transition-only UART state and rearms at about50 ms. Delayed compare delivery/StartCommunication launch beyond the roughly1-ms tolerance returns TX_ERROR rather than silently extending timing. The initial KWP start request deliberately skips the normal inter-request P3 guard after successful fast init. This replaces the old extra two-ms delay after a50-ms waveform.
+
+**Timed RX:** the byte ring now has a parallel512-entry32-bit arrival-time array, adding2048 bytes of source-defined timestamp storage. RX IRQ records arrival times and latest bus activity; TX completion also updates activity. Ring overflow becomes an active driver/service error rather than merely losing bytes silently. HAL error flags are captured before rearming as described in Section 6.16.
+
+**Internal response policy:** a policy structure adds `length_field_completion`, `length_offset`, `length_bias`, `inter_request_min_ms`, and `response_interbyte_max_ms`. These are internal C fields, not new wire parameters. KWP applies:
+
+```text
+length-aware = echo mode is DISCARD or VERIFY_AND_DISCARD
+length_offset = 3
+length_bias = 5
+P1 maximum = 20 ms
+P3 minimum quiet = 55 ms, except initial StartCommunication after fast init
+```
+
+After byte3 arrives, expected total is its value+5. If that exceeds the requested/buffer bound, the transaction fails RX_OVERFLOW. At exactly the expected size it marks the frame complete and stops appending bytes. The KWP checksum is at total-1 and modes1/2 now require exact frame length; the open success-byte check is still configurable. Frame-complete callbacks/events remain in service processing, not arbitrary host/transport interrupt context.
+
+RX timestamps mark completion of a character, while P1 refers to the inter-character gap. The allowed difference therefore includes `20,000 us + ceil(10,000,000/baud)`—about20,962 us at10400/8-N-1. It uses recorded arrivals even when the superloop drains a backlog, so a delayed reader cannot hide a real invalid gap. Partial frames fail at the P1 or overall deadline. The overall receive origin is captured final TX/echo time, so a late loop does not grant another500-ms window. There is no universal ten-ms silence heuristic.
+
+Subsequent KWP requests can return ACCEPTED while in a new WAIT_BUS state. Physical transmission begins only after55 ms since recorded bus activity. Late/unrequested RX bytes extend that quiet interval even after the prior complete frame. Close/abort/release/owner timeout cancels waiting or scheduled TX. The service still does not queue parallel KWP requests. Current raw-command handling rejects BUSY before replacing an active completion context, preserving the initiating sequence/event.
+
+Raw KLINE_TRANSCEIVE and KWP echo mode0 retain the old capacity/window policy and can return nonempty partial raw data as OK at timeout. They receive no implicit KWP frame-length/P3 semantics. Device lease timeout remains five seconds, refreshed only by claim/keepalive, and no ECU keepalive is generated. The included Python client still lacks a completed asynchronous event/keepalive engine.
+
+The native regression source defines seven groups: early completion/raw compatibility; P1/bounds/backlog/late frames; timer P4/zero-gap/cancellation; BUSY correlation/ring overflow/error diagnostics; KWP P3/ownership cleanup; wrap/checksum; and fast-init failure/close. Examples assert AF48 ms/RX50 ms, retained5-ms gaps without running the superloop, valid20-ms versus invalid21-ms gaps, correct cancellation while waiting, and sequence41 retained after rejecting42. Those simulated assertions are available evidence of coverage intent. They were not compiled/run here and are not scope measurements. The manual explicitly requests bench verification before calling0.1.2 ECU-validated.
+
+For report comparison, a 13-byte TX at10400 with12 five-ms gaps takes about72.5 ms. A13-byte no-gap RX takes about12.5 ms; adding25–50 ms hypothetical ECU turnaround gives110–135 ms completion before the next55-ms quiet requirement. This is the manual's **calculated scenario**, not a measured reduction from573 ms. The actual line and interrupt-load timing remain validation work outside the records available here.
+
+### 12.8 Newly available recorded results: successes and failures kept separate
+
+The following facts were read from existing reports; none was newly executed. Dates are later than the internship. The reports are present working-directory artifacts, not proof all test utilities or records were committed on their runtime date.
+
+| Record / local period | Recorded setup and result | What it establishes and does not establish |
+|---|---|---|
+| 23 November internal diagnostic | Internal format checks passed; COM6 analysis says5/5; readback shows80-MHz,500k/2M, AF9 PB8/PB9. | Supports configured controller/software path; register-derived bitrate is not oscillator or peer-link measurement. |
+| 23 November separate-board reset investigation | Initially REC127/error-passive; standard clean-state test aborted before external sends. Readback has nSWBOOT0/nBOOT0/nBOOT1 all1; reset entered DFU. No firmware/option bytes written. | Supports a boot-selection problem in that device. Its serial identity differs from COM6, so the settings cannot be assigned to every board. |
+| 23 November COM6 normal/local-feedback test | Started clean; one normal classic TX produced bit0_error and TEC136, with no completed peer receipt. During separate pin sampling PB9 was low in29/40 snapshots and PB8 high in all40. | Supports a local TX-to-RX feedback issue, not which component/wire/logic level caused it. |
+| 23 November cleanup |126 internal echoes reported; original normal/open configuration restored; TEC/REC0, no bus-off. Record persistence remained false. | Supports volatile restoration/clean state, not Flash save/power-cycle/endurance testing. |
+| 23–24 November pulse records | One16-cycle50-us low/high transceiver result RX_STUCK_HIGH; a distinct pin-feedback record PASS; voltage session INTERRUPTED with stop confirmed. | Separate probes/setups, not an aggregate proof the transceiver and CAN bus passed. |
+| 24 November two-node classic | Exact expected frame absent in both directions after roughly1-second waits; controller error states; TWO_NODE_PATH_FAILED. State-oriented attempt aborted before cases. | Explicit failures; do not claim successful two-node FD/BRS compatibility from these files. |
+| 27 November legacy baseline | Bosch segmented `27 62` received STM32 error04; unlock false; no CIR. | Recorded FIFO-full symptom during real diagnostic sending. |
+| 27 November paced legacy attempt | Unlock/start/stop succeed without recorded firmware error, but initial paced run has0 CIR. | Pacing corrected a submission symptom; application readiness/security was still a separate issue. |
+| 27 November real-key control/capture experiments | Real operational SysCtrl/authentication followed by received application PDUs; variants include time-sync/start-order/keepalive changes. | Supports distinct application prerequisites; not a controlled proof every single variant alone caused success. |
+| 27 November about13:58 local,10-second observation |999 application PDUs,999 authenticated,999 64-tap layouts verified;5,171 recorded CAN_RX events;1,162 serial CAN_TX events;11 authenticated SysCtrl observations; no recorded firmware error; confirmed stop `6E FE80`. | Stronger version-specific physical application record; not maximum adapter capacity, independent no-loss ground truth, or current A0/A5 validation. |
+| 27 November about13:59 local,3-second restart |295 authenticated/layout-verified CIR PDUs; observed trip advances6→7 across these two records; confirmed FE80 stop, no recorded firmware error. | A later legacy restart example, not evidence every client automatically reconnects or every deployment reserves counters correctly. |
+
+The successful records identify an external **Downloads legacy broker/application copy**, not simply every file at current HEAD. Metadata distinguishes a probe-injected pacing override from an already-present source pacing interval: `tx_pacing_added=false` together with `source_tx_interval=0.002` does **not** mean the successful run was unpaced.
+
+The sanitized successful diagnostic sequence is `10 03` →`50 03 ...`, `27 61` →pending78→`67 61 + seed`, `27 62 + signature` →pending78→`67 62`, FE80 start→`6E FE80`, periodic suppressed-response TesterPresent`3E80`, and FE80 stop→`6E FE80`. Its recorded requests do not contain FB40/FB41. Consequently it proves neither native provisioning in that run nor physical A0/A5/A1/A6 acceptance. The current real-key manual explicitly distinguishes the expected A0/A5 refactor from these legacy observations.
+
+User-reported measurements in one CAN investigation were supply4.8 V, S pin0.73 V, idle CRX about4.0 V and CTX about3.3 V, relative to module ground, with the anchor disconnected. Analysis discusses a TJA1051/non-VIO module, but approximate values do not prove its exact fitted variant or root cause. The record's electrical interpretation should not be presented as this review's independently verified component qualification. Complete cable length/termination/BOM/instrument/author information is not established.
+
+No adequate matched physical record establishes Flash save→power-cycle→reload, deliberate corrupt record fallback, power interruption, endurance, every parser corruption/queue-full recovery, or a full hot-unplug matrix. Available diagnostic test definitions guard against saving during temporary configuration and check restoration, malformed formats, failure status, and exact peer matching. Their presence is not a test pass or an in-period acceptance result.
+
+### 12.9 How the 44 answers change the final-report evidence account
+
+The separate answer document covers T1-01..13, T2-01..16, and T4-01..15. This reference embeds the corresponding technical explanations, so the answers do not defer extraction back to code. The main resolved differences are:
+
+- The permissive native prototype and strict current library are different dated revisions.
+- The originally conceptual native/broker relationship now has an implemented separate-client/file handoff.
+- Six operational keys, temporary wrapping key, signing scalar, and ciphertext are distinct objects with explicit roles.
+- Old Bosch/FE80 acquisition, authenticated current A0/A5 acquisition, passive visualization, and authenticated trigger acceptance are different paths.
+- The viewer's executed big-endian decoding supersedes its stale little-endian comment; plotting still mean-centers and still is not STFT.
+- Owner-side status/pacing and client connection health improved, but per-frame delivery ACK, replay, and automatic reconnect remain absent.
+- The0.1.2 timing policy is implemented and has source-defined simulated coverage; measured ECU timing is not established.
+- Later physical failure records and successful legacy application records can both be reported, with their setups and scope preserved.
+
+Unresolved facts are genuinely not established by the repository: original requester/reviewer/maintainer roles, acceptance/handover dates, exact in-period physical test matrix, delivered source-to-binary pair, adoption/resource savings, and unavailable external host/calibration material. This is not a request to reopen the code later. State the supported result and its limit, or add an actual personal/organizational record if available. Do not turn architecture properties into undocumented motives, test definitions into passed runs, or later repairs into internship achievements.
