@@ -1,0 +1,26 @@
+{
+  "latex-workshop.latex.autoBuild.run": "never",
+  "latex-workshop.latex.build.enableMagicComments": false,
+  "latex-workshop.latex.outDir": "%DIR%/build",
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "Internship report (pdfLaTeX + Biber)",
+      "tools": ["internship-latexmk"]
+    }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "internship-latexmk",
+      "command": "latexmk",
+      "args": [
+        "-cd",
+        "-r",
+        "%DIR%/latexmkrc",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    }
+  ],
+  "latex-workshop.view.pdf.viewer": "tab"
+}

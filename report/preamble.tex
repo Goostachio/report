@@ -1,0 +1,102 @@
+% !TEX root = internship-report.tex
+% Layout inferred from Pratical Training Report.pdf; see the root README.
+\usepackage{iftex}
+\RequirePDFTeX
+\usepackage{cmap}
+\usepackage[utf8]{inputenc}
+% T5 is the default encoding so Vietnamese names retain their accent glyphs.
+% T1 remains available for packages that explicitly request Western encoding.
+\usepackage[T1,T5]{fontenc}
+\usepackage{tgtermes}
+\usepackage{tgheros}
+\usepackage{tgcursor}
+
+\usepackage[english]{babel}
+\usepackage[letterpaper,margin=1in,headheight=0pt,headsep=0pt,footskip=0.35in]{geometry}
+\usepackage{setspace}
+\setstretch{1.1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\setlength{\emergencystretch}{2em}
+
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\captionsetup{font=normalsize,labelsep=period,justification=centering}
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]
+  {\normalfont\fontsize{20}{24}\selectfont\bfseries}
+  {Chapter \thechapter:}{0.35em}{}
+\titleformat{name=\chapter,numberless}[hang]
+  {\normalfont\fontsize{20}{24}\selectfont\bfseries}
+  {}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{8pt}
+\titleformat{\section}
+  {\normalfont\fontsize{16}{20}\selectfont\bfseries}
+  {\thesection.}{0.35em}{}
+\titlespacing*{\section}{0pt}{18pt}{6pt}
+\titleformat{\subsection}
+  {\normalfont\fontsize{14}{18}\selectfont\bfseries}
+  {\thesubsection.}{0.35em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{5pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+\usepackage{tocloft}
+\renewcommand{\contentsname}{Table of Contents}
+\renewcommand{\cfttoctitlefont}{\normalfont\fontsize{20}{24}\selectfont\bfseries}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{8pt}
+\renewcommand{\cftchappresnum}{Chapter }
+\renewcommand{\cftchapaftersnum}{:}
+\setlength{\cftchapnumwidth}{5.7em}
+\renewcommand{\cftchapfont}{\bfseries\itshape}
+\renewcommand{\cftchappagefont}{\bfseries\itshape}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforechapskip}{7pt}
+\renewcommand{\cftsecfont}{\bfseries}
+\renewcommand{\cftsecpagefont}{\bfseries}
+\renewcommand{\cftsecaftersnum}{.}
+\setlength{\cftsecindent}{10pt}
+\setlength{\cftsecnumwidth}{2.9em}
+\renewcommand{\cftsubsecaftersnum}{.}
+\setlength{\cftsubsecindent}{20pt}
+\setlength{\cftsubsecnumwidth}{3.9em}
+
+\usepackage{fancyhdr}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[R]{\sffamily\fontsize{11}{13}\selectfont\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+\pagestyle{plain}
+
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric,sorting=none,giveninits=true,isbn=false,doi=false]{biblatex}
+\usepackage{xurl}
+\usepackage[hidelinks,unicode]{hyperref}
+\usepackage{bookmark}
+\hypersetup{
+  pdftitle={\ReportTitle},
+  pdfauthor={\ReportAuthor},
+  pdfsubject={Computer Science practical training at \ReportCompany},
+  pdfdisplaydoctitle=true
+}
+
+% Use this for Abstract, Conclusion and References, which are in the contents
+% but do not consume a chapter number in the supplied reference format.
+\newcommand{\ReportUnnumberedChapter}[1]{%
+  \chapter*{#1}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{#1}%
+}
+
+% Visible placeholders distinguish the authoring scaffold from finished prose.
+\newcommand{\DraftNote}[1]{\par\noindent\textit{[Draft: #1]}\par}

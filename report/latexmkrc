@@ -1,0 +1,10 @@
+# Read explicitly with: latexmk -r latexmkrc -outdir=build internship-report.tex
+# pdfLaTeX uses the preamble's UTF-8 input, T5 encoding and Type 1 fonts.
+$pdf_mode = 1;
+$pdflatex = 'pdflatex -no-shell-escape -interaction=nonstopmode -file-line-error -halt-on-error -synctex=1 %O %S';
+$max_repeat = 5;
+@default_files = ('internship-report.tex');
+
+# latexmk discovers BibLaTeX's Biber dependency and reruns references/contents.
+# Output location is supplied by the local script/editor, keeping this file
+# usable when the report directory is uploaded as an Overleaf project.

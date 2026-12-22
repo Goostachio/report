@@ -1,0 +1,41 @@
+% !TEX root = internship-report.tex
+% !TEX program = pdflatex
+% The layout authority is ../Pratical Training Report.pdf.
+% The content and chapter outline come from ../Internship_report.docx;
+% task references, answers, evaluation and OneNote supply supporting evidence.
+\documentclass[12pt,letterpaper,oneside,openany]{report}
+
+\input{metadata}
+\input{preamble}
+\addbibresource{references.bib}
+
+\begin{document}
+\pagenumbering{arabic}
+
+% The sample counts the cover as page 1 and continues Arabic numbering.
+% Avoid titlepage/frontmatter commands that would reset the page counter.
+\input{frontmatter/cover}
+\input{frontmatter/declaration}
+\input{frontmatter/acknowledgement}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{\contentsname}
+\tableofcontents
+
+\input{frontmatter/abstract}
+
+\input{chapters/01-introduction}
+\input{chapters/02-organization-profile}
+\input{chapters/03-challenges}
+\input{chapters/04-technologies}
+\input{chapters/05-tasks-assigned}
+\input{chapters/06-communication}
+\input{chapters/07-results-and-skills}
+\input{chapters/08-lessons-and-reflection}
+\input{chapters/conclusion}
+
+\ReportUnnumberedChapter{References}
+\printbibliography[heading=none]
+
+\end{document}

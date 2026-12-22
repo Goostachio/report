@@ -1,0 +1,49 @@
+% !TEX root = ../internship-report.tex
+\thispagestyle{plain}
+\begingroup
+\setstretch{1}
+\setlength{\parskip}{0pt}
+\noindent
+\begin{minipage}[c][0.65in][c]{0.49\textwidth}
+  \IfFileExists{\ReportUniversityLogo}
+    {\includegraphics[width=2in]{\ReportUniversityLogo}}
+    {\sffamily\large\bfseries\ReportUniversity}
+\end{minipage}\hfill
+\begin{minipage}[c][0.65in][c]{0.49\textwidth}
+  \raggedleft
+  \IfFileExists{\ReportCompanyLogo}
+    {\includegraphics[width=1.6in,height=0.65in,keepaspectratio]{\ReportCompanyLogo}}
+    {{\sffamily\Large\bfseries\ReportCompanyShortName}}
+\end{minipage}
+
+\vspace{0.65in}
+\begin{center}
+  {\fontsize{25}{30}\selectfont\bfseries\ReportUniversity\par}
+  \vspace{5pt}
+  {\fontsize{19}{24}\selectfont\bfseries\ReportFaculty\par}
+  {\fontsize{19}{24}\selectfont\bfseries\ReportProgramHeading\par}
+
+  \vspace{0.8in}
+  {\fontsize{20}{25}\selectfont\bfseries\ReportTitle\par}
+
+  \vspace{0.5in}
+  {\fontsize{14}{18}\selectfont
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabularx}{0.9\textwidth}{@{}p{1.45in}>{\raggedright\arraybackslash}X@{}}
+      Company: & \ReportCompany \\
+      Intern period: & \ReportInternshipPeriod \\
+      Supervisor: & \ReportSupervisor \\
+      Author: & \ReportAuthor \\
+      Program: & \ReportProgram \\
+      Student ID: & \ReportStudentID \\
+      Intake: & \ReportIntake
+    \end{tabularx}\par
+  }
+\end{center}
+
+\vfill
+\begin{center}
+  \ReportYear, \ReportLocation
+\end{center}
+\endgroup
+\clearpage
